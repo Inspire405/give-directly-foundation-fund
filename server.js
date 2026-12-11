@@ -107,14 +107,19 @@ function cleanMessage(value, max = 10000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-function isPaymentSelectionChoice(text) {
+function normalizePaymentChoice(text) {
   const normalized = String(text || "").trim().toLowerCase();
-  return (
-    normalized === "1. mtn mobile money" ||
-    normalized === "mtn mobile money" ||
-    normalized === "2. airtel money" ||
-    normalized === "airtel money"
-  );
+  if (normalized === "1. mtn mobile money" || normalized === "mtn mobile money") {
+    return "1. MTN Mobile Money";
+  }
+  if (normalized === "2. airtel money" || normalized === "airtel money") {
+    return "2. Airtel Money";
+  }
+  return null;
+}
+
+function isPaymentSelectionChoice(text) {
+  return Boolean(normalizePaymentChoice(text));
 }
 
 function normalizePhone(value) {
@@ -1494,7 +1499,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, reference, full_name, status, second_stage_status,
+      `SELECT id, reference, full_name, phone, status, second_stage_status,
               promoter_id
        FROM gdf_applications
        WHERE private_token_hash=$1`,
@@ -1519,18 +1524,27 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
       [application.id, message]
     );
 
-    if (isPaymentSelectionChoice(message)) {
+    const chosenPaymentMethod = normalizePaymentChoice(message);
+    if (chosenPaymentMethod) {
       await removePaymentMethodPrompt(application.id);
     }
 
     const bot = await getApplicationBot(application);
 
+    const telegramText = chosenPaymentMethod
+      ? `<b>PAYMENT METHOD CHOSEN: ${escapeHtml(chosenPaymentMethod.toUpperCase())}</b>\n\n` +
+        `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
+        `<b>Name:</b> ${escapeHtml(application.full_name || "Applicant")}\n` +
+        `<b>Phone:</b> ${escapeHtml(application.phone || "Not provided")}\n` +
+        `<b>Selected Network:</b> <b>${escapeHtml(chosenPaymentMethod)}</b>`
+      : `<b>NEW CUSTOMER MESSAGE</b>\n\n` +
+        `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
+        `<b>Name:</b> ${escapeHtml(application.full_name || "Applicant")}\n\n` +
+        `${escapeHtml(message)}`;
+
     await sendWithBot(
       bot,
-      `<b>NEW CUSTOMER MESSAGE</b>\n\n` +
-      `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
-      `<b>Name:</b> ${escapeHtml(application.full_name || "Applicant")}\n\n` +
-      `${escapeHtml(message)}`,
+      telegramText,
       {
         reply_markup: {
           inline_keyboard: [[
