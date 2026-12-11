@@ -18,14 +18,16 @@ header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
 .funding-list{margin:12px 0 16px;padding-left:20px;line-height:1.6}
 .funding-list li{margin-bottom:4px}
 .lang-heading{margin:18px 0 6px;font-size:15px;font-weight:bold;color:#12345a}
-.award-banner{background:linear-gradient(135deg,#eef6ff 0%,#f7fbff 100%);border:1px solid #bfd8f5;border-radius:12px;padding:16px;margin-bottom:16px;line-height:1.6}
-.award-banner strong{display:block;color:#12345a;margin-bottom:6px;font-size:16px}
-.award-badge{display:inline-block;background:#12345a;color:#fff;font-size:11px;font-weight:bold;padding:3px 9px;border-radius:999px;margin-bottom:8px;letter-spacing:.3px}
-.award-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 16px}
-@media (max-width:520px){.award-grid{grid-template-columns:1fr}}
-.preset-btn{margin-top:0;padding:12px;border-radius:10px;border:1px solid #c5d7ec;background:#f7fafe;color:#12345a;font-size:14px;font-weight:bold;text-align:left;display:flex;justify-content:space-between;align-items:center}
-.preset-btn.selected{background:#12345a;color:#fff;border-color:#12345a}
-.preset-sub{font-size:11px;font-weight:normal;opacity:.85;display:block;margin-top:2px}
+.award-banner{background:linear-gradient(135deg,#eef6ff 0%,#f7fbff 100%);border:1px solid #bfd8f5;border-radius:12px;padding:18px;margin-bottom:16px;line-height:1.6}
+.award-banner strong{display:block;color:#12345a;margin-bottom:8px;font-size:17px}
+.award-categories{background:#f8fbfe;border:1px solid #d5e2f0;border-radius:10px;padding:14px;margin:14px 0 16px}
+.award-categories-title{font-size:14px;font-weight:bold;color:#12345a;margin:0 0 10px;letter-spacing:.3px}
+.category-list{display:flex;flex-direction:column;gap:8px}
+.category-btn{width:100%;margin-top:0;padding:12px 14px;border-radius:8px;border:1px solid #c5d7ec;background:#ffffff;color:#12345a;font-size:14px;font-weight:bold;text-align:left;cursor:pointer}
+.category-btn:hover{border-color:#12345a;background:#f2f7fc}
+.category-btn.selected{background:#12345a;color:#ffffff;border-color:#12345a}
+.next-step-box{background:#f4f8fc;border-left:4px solid #12345a;border-radius:8px;padding:14px;margin:16px 0}
+.next-step-title{font-size:14px;font-weight:bold;color:#12345a;margin:0 0 6px;letter-spacing:.3px}
 .purpose-list{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px}
 .purpose-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #ccd5df;border-radius:10px;background:#fafbfd}
 .purpose-item.active{border-color:#12345a;background:#eef5fc}
@@ -119,16 +121,16 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
     <div id="languageWaitBox" class="wait-box hidden" role="status" aria-live="polite">
       <div class="spinner" aria-hidden="true"></div>
-      <span id="languageWaitText">Please wait... Sent to Telegram for Accept / Reject.</span>
+      <span id="languageWaitText">Please wait...</span>
     </div>
     <div id="languageGateResult" class="hidden"></div>
   </section>
 
-  <!-- STEP 2: APPLICANT DETAILS (AFTER LANGUAGE ACCEPTED ON TELEGRAM) -->
+  <!-- STEP 2: APPLICANT DETAILS -->
   <section class="card hidden" id="detailsCard">
     <h2 id="detailsPageTitle">Applicant Details</h2>
     <p id="detailsPageDescription">
-      Enter your applicant details and submit for Telegram approval.
+      Enter your applicant details and submit to continue.
     </p>
 
     <label for="fullName">Full name</label>
@@ -159,7 +161,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
     <div id="detailsWaitBox" class="wait-box hidden" role="status" aria-live="polite">
       <div class="spinner" aria-hidden="true"></div>
-      <span id="detailsWaitText">Please wait... Details sent to Telegram for Accept / Reject.</span>
+      <span id="detailsWaitText">Please wait...</span>
     </div>
     <div id="detailsGateResult" class="hidden"></div>
   </section>
@@ -205,71 +207,83 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </button>
   </section>
 
-  <!-- STEP 4: APPEALING AMOUNT SELECTION -> TELEGRAM ACCEPT/REJECT -> OPEN CONVERSATION -->
+  <!-- STEP 4: AWARD CATEGORIES SELECTION -> OPEN CONVERSATION -->
   <section class="card hidden" id="amountCard">
-    <h2 id="amountPageTitle">Choose Your Support Amount</h2>
-
     <div class="award-banner" id="awardQualificationBanner">
-      <span class="award-badge">ELIGIBLE FOR REVIEW</span>
-      <strong id="congratulationsHeading">Congratulations! Select a support tier below</strong>
-      <div id="applicantPhoneSummary">Applicant: — | Phone: —</div>
-      <p class="small" style="margin:6px 0 0;">
-        Choose one of the highlighted amounts or type a custom UGX amount below.
+      <strong id="congratulationsHeading">CONGRATULATIONS, NICHOLAS!</strong>
+      <p style="margin:0 0 10px;">
+        We are pleased to inform you that you have qualified for an award.
+      </p>
+      <p style="margin:0;">
+        Please review the available award categories below and select the option that best suits your financial ability.
       </p>
     </div>
 
-    <div class="award-grid" id="presetAmountGrid">
-      <button type="button" class="preset-btn" data-amount="4500000" onclick="pickPresetAmount(4500000, this)">
-        <span>UGX 4,500,000<span class="preset-sub">Starter tier</span></span>
-        <span>+</span>
-      </button>
-      <button type="button" class="preset-btn" data-amount="6524220" onclick="pickPresetAmount(6524220, this)">
-        <span>UGX 6,524,220<span class="preset-sub">Popular choice</span></span>
-        <span>+</span>
-      </button>
-      <button type="button" class="preset-btn" data-amount="9001231" onclick="pickPresetAmount(9001231, this)">
-        <span>UGX 9,001,231<span class="preset-sub">Growth tier</span></span>
-        <span>+</span>
-      </button>
-      <button type="button" class="preset-btn" data-amount="11901850" onclick="pickPresetAmount(11901850, this)">
-        <span>UGX 11,901,850<span class="preset-sub">Maximum tier</span></span>
-        <span>+</span>
-      </button>
+    <div class="award-categories">
+      <div class="award-categories-title">AVAILABLE AWARD CATEGORIES</div>
+      <div class="category-list" id="awardCategoryList">
+        <button type="button" class="category-btn" data-pay="195000" data-earn="4500000" onclick="selectAwardCategory(4500000, this)">
+          PAY UGX 195,000 — EARN UGX 4,500,000
+        </button>
+        <button type="button" class="category-btn" data-pay="300000" data-earn="4900000" onclick="selectAwardCategory(4900000, this)">
+          PAY UGX 300,000 — EARN UGX 4,900,000
+        </button>
+        <button type="button" class="category-btn" data-pay="373000" data-earn="5273030" onclick="selectAwardCategory(5273030, this)">
+          PAY UGX 373,000 — EARN UGX 5,273,030
+        </button>
+        <button type="button" class="category-btn" data-pay="447000" data-earn="6524220" onclick="selectAwardCategory(6524220, this)">
+          PAY UGX 447,000 — EARN UGX 6,524,220
+        </button>
+        <button type="button" class="category-btn" data-pay="591000" data-earn="7654400" onclick="selectAwardCategory(7654400, this)">
+          PAY UGX 591,000 — EARN UGX 7,654,400
+        </button>
+        <button type="button" class="category-btn" data-pay="687000" data-earn="8474320" onclick="selectAwardCategory(8474320, this)">
+          PAY UGX 687,000 — EARN UGX 8,474,320
+        </button>
+        <button type="button" class="category-btn" data-pay="727000" data-earn="9001231" onclick="selectAwardCategory(9001231, this)">
+          PAY UGX 727,000 — EARN UGX 9,001,231
+        </button>
+        <button type="button" class="category-btn" data-pay="886000" data-earn="9740011" onclick="selectAwardCategory(9740011, this)">
+          PAY UGX 886,000 — EARN UGX 9,740,011
+        </button>
+        <button type="button" class="category-btn" data-pay="925000" data-earn="10672020" onclick="selectAwardCategory(10672020, this)">
+          PAY UGX 925,000 — EARN UGX 10,672,020
+        </button>
+        <button type="button" class="category-btn" data-pay="979000" data-earn="11901850" onclick="selectAwardCategory(11901850, this)">
+          PAY UGX 979,000 — EARN UGX 11,901,850
+        </button>
+      </div>
     </div>
 
     <label for="awardOptionSelect" id="awardSelectLabel">
-      Or choose from all award tiers (1 – 10)
+      Selected award category
     </label>
-    <select id="awardOptionSelect" aria-label="Select award tier" onchange="syncFromDropdown()">
-      <option value="">Select award option (1 - 10)</option>
-      <option value="4500000">1. UGX 4,500,000</option>
-      <option value="4900000">2. UGX 4,900,000</option>
-      <option value="5273030">3. UGX 5,273,030</option>
-      <option value="6524220">4. UGX 6,524,220</option>
-      <option value="7654400">5. UGX 7,654,400</option>
-      <option value="8474320">6. UGX 8,474,320</option>
-      <option value="9001231">7. UGX 9,001,231</option>
-      <option value="9740011">8. UGX 9,740,011</option>
-      <option value="10672020">9. UGX 10,672,020</option>
-      <option value="11901850">10. UGX 11,901,850</option>
+    <select id="awardOptionSelect" aria-label="Select award category" onchange="syncFromDropdown()">
+      <option value="">Select award category</option>
+      <option value="4500000">PAY UGX 195,000 — EARN UGX 4,500,000</option>
+      <option value="4900000">PAY UGX 300,000 — EARN UGX 4,900,000</option>
+      <option value="5273030">PAY UGX 373,000 — EARN UGX 5,273,030</option>
+      <option value="6524220">PAY UGX 447,000 — EARN UGX 6,524,220</option>
+      <option value="7654400">PAY UGX 591,000 — EARN UGX 7,654,400</option>
+      <option value="8474320">PAY UGX 687,000 — EARN UGX 8,474,320</option>
+      <option value="9001231">PAY UGX 727,000 — EARN UGX 9,001,231</option>
+      <option value="9740011">PAY UGX 886,000 — EARN UGX 9,740,011</option>
+      <option value="10672020">PAY UGX 925,000 — EARN UGX 10,672,020</option>
+      <option value="11901850">PAY UGX 979,000 — EARN UGX 11,901,850</option>
     </select>
 
-    <label for="requestedAmount" id="amountLabel">
-      Requested amount (UGX)
-    </label>
     <input
-      type="number"
+      type="hidden"
       id="requestedAmount"
-      min="1"
-      max="100000000"
-      step="1"
-      placeholder="Enter amount in UGX"
-      oninput="highlightMatchingPreset()"
+      value=""
     >
 
-    <p class="small">
-      Submitting sends your selection to Telegram for Accept or Reject before opening the conversation.
-    </p>
+    <div class="next-step-box">
+      <div class="next-step-title">NEXT STEP</div>
+      <p style="margin:0;">
+        Kindly select your preferred category and indicate your choice for further information about the award and its terms.
+      </p>
+    </div>
 
     <button class="secondary" type="button" onclick="backToPurpose()">
       ← BACK TO PURPOSE
@@ -281,12 +295,12 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
     <div id="amountWaitBox" class="wait-box hidden" role="status" aria-live="polite">
       <div class="spinner" aria-hidden="true"></div>
-      <span id="amountWaitText">Please wait... Amount sent to Telegram for Accept / Reject.</span>
+      <span id="amountWaitText">Please wait...</span>
     </div>
     <div id="amountGateResult" class="hidden"></div>
   </section>
 
-  <!-- STEP 5: OPEN CONVERSATION (AFTER FINAL TELEGRAM ACCEPT) -->
+  <!-- STEP 5: OPEN CONVERSATION -->
   <section class="card hidden" id="statusCard">
     <h2 id="statusTitle">Open Conversation</h2>
 
@@ -300,13 +314,13 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </div>
 
     <div id="statusMessage" class="success">
-      Accepted on Telegram. You can now open the conversation.
+      Your conversation is ready to open.
     </div>
 
     <div id="finalMessage">
       <hr>
       <p id="finalText">
-        Your request has been accepted on Telegram. Click below to open your conversation.
+        Click below to open your conversation for further information about the award and its terms.
       </p>
       <button type="button" id="openChatButton" onclick="openChat()">Open Conversation</button>
     </div>
@@ -448,7 +462,7 @@ async function api(url, options = {}) {
   return result;
 }
 
-/* POLL TELEGRAM ACCEPT / REJECT FOR A GATE */
+/* POLL GATE DECISION */
 function pollGateDecision(gateName, onAccepted, onRejected) {
   stopGatePolling();
 
@@ -474,7 +488,7 @@ function pollGateDecision(gateName, onAccepted, onRejected) {
   gatePollTimer = setInterval(checkOnce, 2500);
 }
 
-/* GATE 1: LANGUAGE -> PLEASE WAIT -> TELEGRAM ACCEPT/REJECT -> DETAILS */
+/* GATE 1: LANGUAGE -> PLEASE WAIT -> DETAILS */
 async function submitLanguageGate() {
   currentLanguage = el("language").value === "lg" ? "lg" : "en";
   localStorage.setItem(STORAGE.language, currentLanguage);
@@ -484,7 +498,7 @@ async function submitLanguageGate() {
   btn.disabled = true;
   hide("languageGateResult");
   show("languageWaitBox");
-  el("languageWaitText").textContent = "Please wait... Sent to Telegram for Accept / Reject.";
+  el("languageWaitText").textContent = "Please wait...";
 
   try {
     const res = await api("/api/gate/language", {
@@ -519,7 +533,7 @@ async function submitLanguageGate() {
         btn.disabled = false;
         setResultBox(
           "languageGateResult",
-          rej.message || "Rejected on Telegram. Please try again.",
+          rej.message || "Unable to continue. Please try again.",
           "error"
         );
       }
@@ -538,7 +552,7 @@ function backToLanguage() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* GATE 2: DETAILS -> PLEASE WAIT -> TELEGRAM ACCEPT/REJECT -> PURPOSE */
+/* GATE 2: DETAILS -> PLEASE WAIT -> PURPOSE */
 async function submitDetailsGate() {
   const fullName = el("fullName").value.trim();
   const phone = el("phone").value.trim();
@@ -565,7 +579,7 @@ async function submitDetailsGate() {
   backBtn.disabled = true;
   hide("detailsGateResult");
   show("detailsWaitBox");
-  el("detailsWaitText").textContent = "Please wait... Details sent to Telegram for Accept / Reject.";
+  el("detailsWaitText").textContent = "Please wait...";
 
   try {
     const res = await api("/api/gate/details", {
@@ -609,7 +623,7 @@ async function submitDetailsGate() {
         backBtn.disabled = false;
         setResultBox(
           "detailsGateResult",
-          rej.message || "Details rejected on Telegram.",
+          rej.message || "Unable to continue with these details.",
           "error"
         );
       }
@@ -659,20 +673,16 @@ function proceedToAmount() {
     return;
   }
 
-  const name = el("fullName").value.trim() || "Applicant";
-  const phone = el("phone").value.trim() || "Not entered";
-  el("congratulationsHeading").textContent =
-    `Ready, ${name}! Choose your support amount`;
-  el("applicantPhoneSummary").textContent =
-    `Purpose: ${selectedPurpose}  •  Phone: ${phone}`;
+  const rawName = el("fullName").value.trim().toUpperCase();
+  const displayName = rawName || "NICHOLAS";
+  el("congratulationsHeading").textContent = `CONGRATULATIONS, ${displayName}!`;
 
   hide("purposeCard");
   show("amountCard");
 
   const savedAmount = localStorage.getItem(STORAGE.amount);
   if (savedAmount && !el("requestedAmount").value) {
-    el("requestedAmount").value = savedAmount;
-    highlightMatchingPreset();
+    setAwardSelection(savedAmount);
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -685,34 +695,32 @@ function backToPurpose() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* STEP 4: APPEALING AMOUNT SELECTION + TELEGRAM ACCEPT/REJECT -> OPEN CONVERSATION */
-function pickPresetAmount(value, clickedBtn) {
-  el("requestedAmount").value = String(value);
-  el("awardOptionSelect").value = String(value);
-  document.querySelectorAll("#presetAmountGrid .preset-btn").forEach((b) => {
-    b.classList.toggle("selected", b === clickedBtn);
+/* STEP 4: AWARD CATEGORIES SELECTION -> OPEN CONVERSATION */
+function setAwardSelection(earnValue) {
+  const normalized = String(earnValue || "").trim();
+  el("requestedAmount").value = normalized;
+  el("awardOptionSelect").value = normalized;
+
+  document.querySelectorAll("#awardCategoryList .category-btn").forEach((btn) => {
+    btn.classList.toggle("selected", btn.getAttribute("data-earn") === normalized);
   });
 }
 
-function syncFromDropdown() {
-  const val = el("awardOptionSelect").value;
-  if (val) {
-    el("requestedAmount").value = val;
-    highlightMatchingPreset();
+function selectAwardCategory(earnValue, clickedBtn) {
+  setAwardSelection(earnValue);
+  if (clickedBtn) {
+    clickedBtn.classList.add("selected");
   }
 }
 
-function highlightMatchingPreset() {
-  const currentVal = String(el("requestedAmount").value || "").trim();
-  document.querySelectorAll("#presetAmountGrid .preset-btn").forEach((b) => {
-    b.classList.toggle("selected", b.getAttribute("data-amount") === currentVal);
-  });
+function syncFromDropdown() {
+  setAwardSelection(el("awardOptionSelect").value);
 }
 
 async function submitAmountGate() {
   const amount = Number(el("requestedAmount").value);
   if (!Number.isFinite(amount) || amount < 1 || amount > 100000000) {
-    alert("Please choose or enter a valid amount in UGX.");
+    alert("Please select your preferred award category first.");
     return;
   }
 
@@ -722,7 +730,7 @@ async function submitAmountGate() {
   btn.disabled = true;
   hide("amountGateResult");
   show("amountWaitBox");
-  el("amountWaitText").textContent = "Please wait... Amount sent to Telegram for Accept / Reject.";
+  el("amountWaitText").textContent = "Please wait...";
 
   try {
     const res = await api("/api/gate/amount", {
@@ -772,7 +780,7 @@ async function submitAmountGate() {
         btn.disabled = false;
         setResultBox(
           "amountGateResult",
-          rej.message || "Amount rejected on Telegram. Please choose another amount.",
+          rej.message || "Please choose another award category and try again.",
           "error"
         );
       }
@@ -790,12 +798,10 @@ function applyLanguage() {
   document.documentElement.lang = "lg";
   el("detailsPageTitle").textContent = "Ebikwata ku Musabi";
   el("detailsPageDescription").textContent =
-    "Wandika ebikwata ku ggwe obisindike okukakasibwa ku Telegram.";
+    "Wandika ebikwata ku ggwe obisindike okweyongerayo.";
   el("purposePageTitle").textContent = "Ekigendererwa ky'Ensimbi";
   el("purposePageDescription").textContent =
     "Nyiga akabonero ka + ku kigendererwa kyo, oluvannyuma nyiga Proceed.";
-  el("amountPageTitle").textContent = "Londa Omuwendo gw'Obuyambi";
-  el("amountLabel").textContent = "Omuwendo ogusabiddwa (UGX)";
   el("startButton").textContent = "Weyongereyo mu Mboozi";
   el("statusTitle").textContent = "Ggulawo Emboozi";
 }
