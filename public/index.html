@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,51 +8,128 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef3f9;color:#243247}
-header{background:linear-gradient(135deg,#102c50,#1769aa);color:#fff;padding:28px 16px 32px;text-align:center}
-header h1{font-size:23px;margin:0 0 8px;letter-spacing:.4px}
-header p{font-size:14px;margin:0;color:#dceaff}
-main{max-width:620px;margin:22px auto;padding:0 14px 35px}
-.card{background:#fff;border-radius:17px;padding:23px;box-shadow:0 7px 25px rgba(16,44,80,.09);margin-bottom:16px}
-#welcomePage{padding:25px 22px;border-top:5px solid #1769aa}
-.welcome-badge{display:inline-block;background:#e8f2fc;color:#1769aa;padding:7px 13px;border-radius:30px;font-size:12px;font-weight:bold;margin-bottom:15px}
-.welcome-heading{font-size:27px;line-height:1.2;margin:0 0 12px;color:#12345a}
-.welcome-description{font-size:15px;line-height:1.7;color:#586a80;margin:0 0 22px}
-.section-heading{font-size:18px;color:#12345a;margin:22px 0 9px}
-.partners-intro{font-size:14px;color:#66758a;line-height:1.6;margin-bottom:12px}
-.partners-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-.partner-item{background:#f3f7fc;border:1px solid #e0eaf5;border-radius:10px;padding:12px 10px;font-size:13px;font-weight:bold;color:#294765;line-height:1.4}
-.partner-icon{display:block;font-size:20px;margin-bottom:6px}
-.notice{background:#eef5fc;padding:13px;border-left:4px solid #1769aa;border-radius:7px;font-size:13px;line-height:1.55;margin:15px 0;color:#405873}
-.language-section{margin-top:25px;padding-top:20px;border-top:1px solid #e4eaf1}
-.language-title{font-size:16px;font-weight:bold;color:#12345a;margin-bottom:10px}
-h2{font-size:21px;margin:0 0 12px;color:#12345a}
-h3{font-size:16px;color:#12345a;margin:18px 0 8px}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f2f5f9;
+  color:#243247;
+}
+header{
+  background:#12345a;
+  color:white;
+  padding:22px 15px;
+  text-align:center;
+}
+.logo{
+  font-size:23px;
+  font-weight:bold;
+  cursor:pointer;
+  user-select:none;
+}
+header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
+.container{
+  max-width:650px;
+  margin:22px auto;
+  padding:0 14px;
+}
+.card{
+  background:white;
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:16px;
+  box-shadow:0 3px 14px rgba(0,0,0,.07);
+}
+h2{color:#12345a;margin-top:0}
+h3{color:#12345a}
 p{line-height:1.55}
-.small{font-size:13px;color:#66758a}
-label{display:block;font-weight:bold;font-size:14px;margin:14px 0 6px}
-input,select{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff}
-button{border:0;border-radius:9px;padding:14px 18px;font-size:15px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6;cursor:not-allowed}
-.primary{background:linear-gradient(135deg,#12345a,#1769aa);color:#fff;width:100%;margin-top:14px;box-shadow:0 4px 12px rgba(18,52,90,.15)}
-.primary:active{transform:scale(.99)}
-.secondary{background:#e8eef6;color:#12345a;width:100%;margin-top:10px}
-.choice{display:block;width:100%;text-align:left;background:#f7f9fc;color:#243247;border:2px solid #dce3ed;margin:10px 0;padding:15px;border-radius:9px}
-.choice.selected{border-color:#1769aa;background:#eaf4ff;color:#12345a}
-.error{background:#fff0f0;color:#a21b1b;padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
+label{
+  display:block;
+  margin:15px 0 6px;
+  font-weight:bold;
+  font-size:14px;
+}
+input,select,textarea{
+  width:100%;
+  padding:13px;
+  border:1px solid #ccd5df;
+  border-radius:7px;
+  font-size:16px;
+  background:white;
+}
+button{
+  width:100%;
+  border:0;
+  border-radius:7px;
+  padding:14px;
+  background:#12345a;
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  margin-top:17px;
+  cursor:pointer;
+}
+button:disabled{opacity:.55;cursor:not-allowed}
+.secondary{background:#e8eef5;color:#12345a}
+.success{
+  background:#e7f6ec;
+  color:#176b35;
+  padding:12px;
+  border-radius:7px;
+  margin-top:12px;
+}
+.warning{
+  background:#fff5df;
+  color:#795300;
+  padding:12px;
+  border-radius:7px;
+  margin-top:12px;
+}
+.error{
+  background:#fdeaea;
+  color:#a32222;
+  padding:12px;
+  border-radius:7px;
+  margin-top:12px;
+}
+.small{font-size:12px;color:#68778a}
 .hidden{display:none!important}
-.center{text-align:center}
-.spinner{width:42px;height:42px;border:4px solid #dce5ef;border-top-color:#1769aa;border-radius:50%;animation:spin 1s linear infinite;margin:22px auto}
-@keyframes spin{to{transform:rotate(360deg)}}
-ul{padding-left:21px;line-height:1.8}
-footer{text-align:center;color:#778397;font-size:12px;padding:15px}
-.award-heading{text-align:center;font-size:23px;line-height:1.4;color:#12345a}
-.award-intro{text-align:center;font-weight:bold;color:#1769aa}
-.award-amount{text-align:center}
-@media(max-width:380px){
-.welcome-heading{font-size:24px}
-.partners-grid{grid-template-columns:1fr 1fr}
-.card{padding:19px}
+.amount{
+  font-size:23px;
+  font-weight:bold;
+  color:#12345a;
+  margin-top:6px;
+}
+.steps{
+  display:flex;
+  gap:6px;
+  margin:18px 0;
+}
+.step{
+  flex:1;
+  height:6px;
+  border-radius:10px;
+  background:#dce3eb;
+}
+.step.active{background:#1976d2}
+footer{
+  text-align:center;
+  padding:22px;
+  font-size:12px;
+  color:#68778a;
+}
+hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
+.status{
+  padding:12px;
+  border-radius:7px;
+  background:#f0f4f9;
+  margin-top:12px;
+}
+.linkbox{
+  overflow-wrap:anywhere;
+  background:#f1f4f8;
+  padding:12px;
+  border-radius:7px;
+  margin-top:12px;
 }
 </style>
 </head>
@@ -61,690 +137,824 @@ footer{text-align:center;color:#778397;font-size:12px;padding:15px}
 <body>
 
 <header>
-<h1>GIVE DIRECT SERVICE PROMOTION</h1>
-<p id="headerSubtitle">Uganda Application Portal</p>
+  <div class="logo" id="logo">GIVE DIRECT SERVICE PROMOTION</div>
+  <p>Independent Financial Assistance Application Service</p>
 </header>
 
-<main>
+<div class="container">
 
-<section id="welcomePage" class="card">
-<div class="welcome-badge">UGANDA APPLICATION PORTAL</div>
-<h2 id="welcomeTitle" class="welcome-heading">Welcome!</h2>
-<p id="welcomeText" class="welcome-description">Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.</p>
+  <!-- LANGUAGE SELECTION -->
 
-<h3 id="partnersTitle" class="section-heading">Potential Funding Partners</h3>
-<p id="partnersIntro" class="partners-intro">Potential sources of programme support may include:</p>
+  <section class="card" id="languageCard">
+    <h2>Select Language / Londa Olulimi</h2>
 
-<div id="partnersList" class="partners-grid">
-<div class="partner-item"><span class="partner-icon">🤝</span>Voluntary contributions</div>
-<div class="partner-item"><span class="partner-icon">🏢</span>Non-governmental organisations (NGOs)</div>
-<div class="partner-item"><span class="partner-icon">🌍</span>Intergovernmental organisations</div>
-<div class="partner-item"><span class="partner-icon">🏛️</span>Foundations</div>
-<div class="partner-item"><span class="partner-icon">👥</span>Individuals</div>
-<div class="partner-item"><span class="partner-icon">🏬</span>Private organisations and other supporting partners</div>
+    <label for="language">Language</label>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="lg">Luganda</option>
+    </select>
+
+    <button onclick="continueLanguage()">Continue</button>
+  </section>
+
+  <!-- WELCOME PAGE -->
+
+  <section class="card hidden" id="welcomeCard">
+    <h2 id="welcomeTitle">Welcome</h2>
+
+    <p id="welcomeText">
+      Welcome to GIVE DIRECT SERVICE PROMOTION. This is an independent
+      service that receives and reviews applications for financial
+      assistance that may be provided by its own organisation.
+    </p>
+
+    <div class="warning">
+      <strong>Important notice:</strong>
+      GIVE DIRECT SERVICE PROMOTION is independently operated and is
+      not affiliated with, endorsed by, or operated by GiveDirectly
+      or any government agency.
+      Application submission or approval at a review stage does not
+      guarantee financial assistance or payment.
+      No application activation fee or advance payment is required.
+    </div>
+
+    <label for="requestedAmount" id="amountLabel">
+      Requested financial assistance amount (UGX)
+    </label>
+
+    <input
+      type="number"
+      id="requestedAmount"
+      min="1"
+      max="100000000"
+      step="1"
+      placeholder="Enter amount in UGX"
+    >
+
+    <p class="small">
+      Enter the amount you are requesting. This is a request only,
+      not a promise that the amount will be awarded.
+    </p>
+
+    <button id="startButton" onclick="startApplication()">
+      Continue to Application
+    </button>
+  </section>
+
+  <!-- APPLICATION STATUS -->
+
+  <section class="card hidden" id="statusCard">
+    <h2 id="statusTitle">Application Status</h2>
+
+    <p>Your application reference:</p>
+    <div class="amount" id="referenceNumber">—</div>
+
+    <div class="steps">
+      <div class="step active" id="step1"></div>
+      <div class="step" id="step2"></div>
+      <div class="step" id="step3"></div>
+    </div>
+
+    <div class="status" id="statusMessage">
+      Your application is awaiting the first review.
+    </div>
+
+    <div id="detailsForm" class="hidden">
+      <hr>
+      <h3>Personal Details</h3>
+
+      <label for="fullName">Full name</label>
+      <input id="fullName" maxlength="150" placeholder="Enter your full name">
+
+      <label for="phone">Ugandan phone number</label>
+      <input id="phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
+
+      <label for="age">Age</label>
+      <input id="age" type="number" min="18" max="120" placeholder="Your age">
+
+      <label for="email">Email address (optional)</label>
+      <input id="email" type="email" maxlength="200" placeholder="Email address">
+
+      <label for="currentJob">Current occupation</label>
+      <input id="currentJob" maxlength="150" placeholder="Your occupation">
+
+      <label for="location">Current location</label>
+      <input id="location" maxlength="150" placeholder="District or town">
+
+      <button id="detailsButton" onclick="submitDetails()">
+        Submit Personal Details
+      </button>
+    </div>
+
+    <div id="purposeForm" class="hidden">
+      <hr>
+      <h3>Purpose of Financial Assistance</h3>
+
+      <label for="purpose">Select your purpose</label>
+      <select id="purpose">
+        <option value="">Select purpose</option>
+        <option>Start a new business</option>
+        <option>Expand an existing business</option>
+        <option>Pay school fees</option>
+        <option>Pay outstanding bills</option>
+        <option>Pay taxes</option>
+      </select>
+
+      <button id="purposeButton" onclick="submitPurpose()">
+        Submit Purpose
+      </button>
+    </div>
+
+    <div id="finalMessage" class="hidden">
+      <hr>
+      <h3>Final Review</h3>
+      <p id="finalText">
+        Your application has passed the final review stage.
+        This does not guarantee payment or financial assistance.
+      </p>
+      <button onclick="openChat()">Open Conversation</button>
+    </div>
+  </section>
+
+  <!-- PROMOTER REGISTRATION -->
+
+  <section class="card hidden" id="promoterCard">
+    <h2>Promoter Registration</h2>
+
+    <p>
+      Register your independent promoter account using your
+      invitation link and your own Telegram bot.
+    </p>
+
+    <div class="warning">
+      You must first create your Telegram bot and start a conversation
+      with it before registration.
+    </div>
+
+    <label for="promoterName">Promoter name</label>
+    <input id="promoterName" maxlength="150" placeholder="Enter your name">
+
+    <label for="promoterBotToken">Telegram bot token</label>
+    <input
+      id="promoterBotToken"
+      type="password"
+      autocomplete="off"
+      placeholder="Enter your Telegram bot token"
+    >
+
+    <label for="promoterChatId">Telegram chat ID</label>
+    <input id="promoterChatId" placeholder="Enter your Telegram chat ID">
+
+    <button id="registerButton" onclick="registerPromoter()">
+      Complete Registration
+    </button>
+
+    <div id="promoterResult"></div>
+  </section>
+
+  <!-- ADMIN PANEL -->
+
+  <section class="card hidden" id="adminCard">
+    <h2>Administrator Panel</h2>
+
+    <p class="small">
+      This panel is hidden and requires the administrator secret.
+    </p>
+
+    <label for="adminSecret">Administrator secret</label>
+    <input
+      type="password"
+      id="adminSecret"
+      autocomplete="off"
+      placeholder="Enter administrator secret"
+    >
+
+    <button onclick="generateInvite()">Generate Promoter Invitation</button>
+
+    <div id="inviteResult"></div>
+  </section>
+
 </div>
 
-<div class="notice" id="partnersNotice">These are possible sources only. Their participation or funding is not guaranteed.</div>
-
-<div class="language-section">
-<div class="language-title" id="languageLabel">Choose your preferred language</div>
-<select id="language" aria-label="Choose your language">
-<option value="en">English</option>
-<option value="lg">Luganda</option>
-</select>
-<button class="primary" id="continueButton" onclick="startApplication()">CONTINUE →</button>
-<div id="welcomeError"></div>
-</div>
-</section>
-
-<section id="firstWaitingPage" class="card center hidden">
-<h2 id="firstWaitingTitle">Application submitted</h2>
-<div class="spinner"></div>
-<p id="firstWaitingText">Please wait while your initial application is being reviewed.</p>
-<p class="small" id="referenceOne"></p>
-</section>
-
-<section id="firstRejectedPage" class="card center hidden">
-<h2 id="firstRejectedTitle">Application not approved</h2>
-<p id="firstRejectedText">Your application was not approved at the first review stage.</p>
-</section>
-
-<section id="detailsPage" class="card hidden">
-<h2 id="detailsTitle">Personal details</h2>
-<p id="detailsIntro">Your initial application has been accepted. Please provide the following details for the next review.</p>
-
-<form id="detailsForm">
-<label for="fullName" id="fullNameLabel">Full names</label>
-<input id="fullName" name="fullName" required autocomplete="name">
-
-<label for="phone" id="phoneLabel">Phone number</label>
-<input id="phone" name="phone" type="tel" placeholder="+256..." required>
-
-<label for="age" id="ageLabel">Age</label>
-<input id="age" name="age" type="number" min="18" max="120" required>
-
-<label for="email" id="emailLabel">Email address</label>
-<input id="email" name="email" type="email">
-
-<label for="currentJob" id="jobLabel">Current job / occupation</label>
-<input id="currentJob" name="currentJob" required>
-
-<label for="location" id="locationLabel">Current location in Uganda</label>
-<input id="location" name="location" required>
-
-<div class="notice" id="privacyNotice">Your details will be used to process and review your application. Do not submit passwords, mobile money PINs, or one-time verification codes.</div>
-
-<button class="primary" type="submit" id="detailsSubmit">SUBMIT DETAILS FOR REVIEW</button>
-<div id="detailsError"></div>
-</form>
-</section>
-
-<section id="detailsWaitingPage" class="card center hidden">
-<h2 id="detailsWaitingTitle">Personal details submitted</h2>
-<div class="spinner"></div>
-<p id="detailsWaitingText">Please wait while your personal details are being reviewed. The purpose-selection page will become available after approval.</p>
-<p class="small" id="referenceDetails"></p>
-</section>
-
-<section id="detailsRejectedPage" class="card center hidden">
-<h2 id="detailsRejectedTitle">Personal details not approved</h2>
-<p id="detailsRejectedText">Your personal details were not accepted at the second review stage.</p>
-</section>
-
-<section id="purposePage" class="card hidden">
-<h2 id="purposeTitle">What is your main goal for using the requested support?</h2>
-<p id="purposeIntro">Select one option that best describes your main goal.</p>
-
-<div id="purposeChoices">
-<button type="button" class="choice" data-purpose="Start a new business" onclick="selectPurpose(this)">Start a new business</button>
-<button type="button" class="choice" data-purpose="Expand an existing business" onclick="selectPurpose(this)">Expand an existing business</button>
-<button type="button" class="choice" data-purpose="Pay school fees" onclick="selectPurpose(this)">Pay school fees</button>
-<button type="button" class="choice" data-purpose="Pay outstanding bills" onclick="selectPurpose(this)">Pay outstanding bills</button>
-<button type="button" class="choice" data-purpose="Pay taxes" onclick="selectPurpose(this)">Pay taxes</button>
-</div>
-
-<button class="primary" id="purposeSubmit" onclick="submitPurpose()">SUBMIT PURPOSE</button>
-<div id="purposeError"></div>
-</section>
-
-<section id="finalWaitingPage" class="card center hidden">
-<h2 id="finalWaitingTitle">Purpose submitted</h2>
-<div class="spinner"></div>
-<p id="finalWaitingText">Please wait while your selected purpose is being reviewed.</p>
-<p class="small" id="referenceFinal"></p>
-</section>
-
-<section id="finalRejectedPage" class="card center hidden">
-<h2 id="finalRejectedTitle">Application not approved</h2>
-<p id="finalRejectedText">Your application was not accepted at the final review stage.</p>
-</section>
-
-<section id="awardPage" class="card hidden">
-<h2 id="awardTitle" class="award-heading">Application review completed</h2>
-<p id="awardIntro" class="award-intro">Your application has passed the review stages.</p>
-
-<h3 id="awardCategories">Funding information</h3>
-
-<div class="notice" id="awardNotice">
-Passing the application review stages does not confirm that funding has been awarded. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.
-</div>
-
-<button class="primary" id="awardContinueButton" onclick="openConversation()">CONTINUE TO CONVERSATION →</button>
-</section>
-
-<section id="conversationReadyPage" class="card center hidden">
-<h2 id="conversationTitle">Final review completed</h2>
-<p id="conversationText">Your application has passed the review stages. You can now continue to the conversation page.</p>
-<button class="primary" id="openChatButton" onclick="openConversation()">OPEN CONVERSATION</button>
-</section>
-
-</main>
-
-<footer id="footerText">GIVE DIRECT SERVICE PROMOTION · Uganda</footer>
+<footer>
+  <p>
+    GIVE DIRECT SERVICE PROMOTION
+  </p>
+  <p>
+    Independently operated. Not affiliated with GiveDirectly
+    or any government agency.
+  </p>
+  <p>
+    Never share your mobile money PIN, password or OTP.
+    Never pay an advance fee to submit an application.
+  </p>
+</footer>
 
 <script>
 "use strict";
 
-const $ = id => document.getElementById(id);
+/* STORAGE */
 
-let language = localStorage.getItem("gdf_language") || "en";
-let token = localStorage.getItem("gdf_token") || "";
-let reference = localStorage.getItem("gdf_reference") || "";
-
-const cameBackFromChat =
-new URLSearchParams(window.location.search).get("gdfback") === "1";
-
-let selectedPurpose = "";
-let pollTimer = null;
-let busy = false;
-
-const translations = {
-en:{
-header:"Uganda Application Portal",
-welcome:"Welcome!",
-welcomeText:"Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.",
-language:"Choose your preferred language",
-partnersTitle:"Potential Funding Partners",
-partnersIntro:"Potential sources of programme support may include:",
-partners:["Voluntary contributions","Non-governmental organisations (NGOs)","Intergovernmental organisations","Foundations","Individuals","Private organisations and other supporting partners"],
-partnersNotice:"These are possible sources only. Their participation or funding is not guaranteed.",
-continue:"CONTINUE →",
-firstWaitTitle:"Application submitted",
-firstWait:"Please wait while your initial application is being reviewed.",
-firstRejectTitle:"Application not approved",
-firstReject:"Your application was not approved at the first review stage.",
-detailsTitle:"Personal details",
-detailsIntro:"Your initial application has been accepted. Please provide the following details for the next review.",
-fullName:"Full names",
-phone:"Phone number",
-age:"Age",
-email:"Email address",
-job:"Current job / occupation",
-location:"Current location in Uganda",
-privacy:"Your details will be used to process and review your application. Do not submit passwords, mobile money PINs, or one-time verification codes.",
-detailsSubmit:"SUBMIT DETAILS FOR REVIEW",
-detailsWaitTitle:"Personal details submitted",
-detailsWait:"Please wait while your personal details are being reviewed. The purpose-selection page will become available after approval.",
-detailsRejectTitle:"Personal details not approved",
-detailsReject:"Your personal details were not accepted at the second review stage.",
-purposeTitle:"What is your main goal for using the requested support?",
-purposeIntro:"Select one option that best describes your main goal.",
-purposes:["Start a new business","Expand an existing business","Pay school fees","Pay outstanding bills","Pay taxes"],
-purposeSubmit:"SUBMIT PURPOSE",
-choosePurpose:"Please select one purpose before submitting.",
-finalWaitTitle:"Purpose submitted",
-finalWait:"Please wait while your selected purpose is being reviewed.",
-finalRejectTitle:"Application not approved",
-finalReject:"Your application was not accepted at the final review stage.",
-awardTitle:"Application review completed",
-awardIntro:"Your application has passed the review stages. This is not confirmation of a funding award.",
-awardCategories:"Funding information",
-awardNotice:"Passing the application review stages does not confirm that funding has been awarded. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.",
-awardContinue:"CONTINUE TO CONVERSATION →",
-conversationTitle:"Final review completed",
-conversationText:"Your application has passed the review stages. You can now continue to the conversation page.",
-openChat:"OPEN CONVERSATION",
-footer:"GIVE DIRECT SERVICE PROMOTION · Uganda",
-submitting:"Please wait...",
-networkError:"A connection error occurred. Please try again.",
-ageError:"Please enter a valid age.",
-phoneError:"Please enter a valid Uganda phone number."
-},
-
-lg:{
-header:"Omukutu gw'okusaba mu Uganda",
-welcome:"Tukwanirizza!",
-welcomeText:"Tukwanirizza ku GIVE DIRECT SERVICE PROMOTION. Omukutu guno gwa bantu abali mu Uganda abaagala okuwaayo okusaba okusobola okwekenneenyezebwa okufuna obuyambi obuyinza okubaawo.",
-language:"Londa olulimi lw'oyagala",
-partnersTitle:"Abayinza okuwagira enteekateeka",
-partnersIntro:"Ensibuko eziyinza okuwagira enteekateeka ziyinza okubaamu:",
-partners:["Obuyambi obuweereddwayo olw'okwagala","Ebibiina ebitali bya gavumenti (NGOs)","Ebibiina ebigatta gavumenti z'amawanga ag'enjawulo","Foundations","Abantu ssekinnoomu","Ebitongole eby'obwannannyini n'abawagizi abalala"],
-partnersNotice:"Bino bye bisoboka byokka. Okwetabamu kwabwe oba okuwa ensimbi tekukakasiddwa.",
-continue:"WEYONGEREYO →",
-firstWaitTitle:"Okusaba kutuusiddwa",
-firstWait:"Nsaba olindeko nga okusaba kwo kusooka kwekenneenyezebwa.",
-firstRejectTitle:"Okusaba tekukkiriziddwa",
-firstReject:"Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusooka.",
-detailsTitle:"Ebikwata ku ggwe",
-detailsIntro:"Okusaba kwo okusooka kukkiriziddwa. Jjuza ebikwata ku ggwe okusobola okugenda mu kwekebejjebwa okuddako.",
-fullName:"Amannya go gonna",
-phone:"Namba ya ssimu",
-age:"Emyaka",
-email:"Endagiriro ya email",
-job:"Omulimu gwo kati",
-location:"Ekifo ky'obeeramu mu Uganda",
-privacy:"Ebikwata ku ggwe bijja kukozesebwa mu kwekenneenya okusaba kwo. Towayo password, PIN ya mobile money, oba koodi ey'ekiseera.",
-detailsSubmit:"WEEREZA EBIKWATA KU GGWE OKWEKEBEEJEBWE",
-detailsWaitTitle:"Ebikwata ku ggwe biweereddwayo",
-detailsWait:"Nsaba olindeko nga ebikwata ku ggwe byekenneenyezebwa. Omuko gw'ekigendererwa gujja kuggulwawo nga bimaze kukkirizibwa.",
-detailsRejectTitle:"Ebikwata ku ggwe tebyakkiriziddwa",
-detailsReject:"Ebikwata ku ggwe tebyakkiriziddwa mu kwekebejjebwa okwokubiri.",
-purposeTitle:"Ekigendererwa kyo ekikulu eky'okukozesa obuyambi obusabye kye kiruwa?",
-purposeIntro:"Londa ekimu ekisinga okunnyonnyola ekigendererwa kyo ekikulu.",
-purposes:["Okutandika bizinensi empya","Okugaziya bizinensi gy'olina","Okusasula ssente z'essomero","Okusasula amabanja agasigadde","Okusasula emisolo"],
-purposeSubmit:"WEEREZA EKIGENDERERWA",
-choosePurpose:"Nsaba olonde ekigendererwa kimu nga tonnaba kuweereza.",
-finalWaitTitle:"Ekigendererwa kiweereddwayo",
-finalWait:"Nsaba olindeko nga ekigendererwa ky'olonze kyekenneenyezebwa.",
-finalRejectTitle:"Okusaba tekukkiriziddwa",
-finalReject:"Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo.",
-awardTitle:"Okwekenneenya okusaba kuwedde",
-awardIntro:"Okusaba kwo kuyise mu mitendera gy'okwekenneenya. Kino tekikakasa nti ensimbi ziweereddwa.",
-awardCategories:"Amawulire agakwata ku buyambi",
-awardNotice:"Okuyita mu mitendera gy'okwekenneenya tekukakasa nti obuyambi buweereddwa. Obuyambi obwennyini bulina okukakasibwa mu buwandiike okuva mu kitongole ekivunaanyizibwa. Tewali ssente za kusooka kusasula oba activation fee zeetaagisa.",
-awardContinue:"WEYONGEREYO KU MBOOZI →",
-conversationTitle:"Okwekenneenya okusembayo kuwedde",
-conversationText:"Okusaba kwo kuyise mu mitendera gy'okwekenneenya. Kati osobola okugenda mu maaso n'emboozi.",
-openChat:"GULAWO EMBOOZI",
-footer:"GIVE DIRECT SERVICE PROMOTION · Uganda",
-submitting:"Nsaba olindeko...",
-networkError:"Wabaddewo ekizibu mu kuyunga. Ddamu ogezeeko.",
-ageError:"Nsaba oteekemu emyaka emituufu.",
-phoneError:"Nsaba oteekemu namba ya ssimu ya Uganda entuufu."
-}
+const STORAGE = {
+  language: "gdf_language",
+  token: "gdf_token",
+  reference: "gdf_reference",
+  referral: "gdf_referral",
+  chatOpened: "gdf_chat_opened"
 };
 
-function t(key){
-return translations[language][key] || translations.en[key] || key;
+let currentLanguage = localStorage.getItem(STORAGE.language) || "en";
+let currentToken = localStorage.getItem(STORAGE.token) || "";
+let currentReference = localStorage.getItem(STORAGE.reference) || "";
+let referralCode = localStorage.getItem(STORAGE.referral) || "";
+
+let pollingTimer = null;
+
+/* URL INFORMATION */
+
+const currentUrl = new URL(window.location.href);
+
+const urlReferral = currentUrl.searchParams.get("ref");
+
+if (urlReferral) {
+  referralCode = urlReferral.trim().toUpperCase();
+  localStorage.setItem(STORAGE.referral, referralCode);
 }
 
-function showPage(id){
-const pages=[
-"welcomePage",
-"firstWaitingPage",
-"firstRejectedPage",
-"detailsPage",
-"detailsWaitingPage",
-"detailsRejectedPage",
-"purposePage",
-"finalWaitingPage",
-"finalRejectedPage",
-"awardPage",
-"conversationReadyPage"
-];
-
-pages.forEach(page=>{
-$(page).classList.toggle("hidden",page!==id);
-});
-}
-
-function setError(id,message){
-$(id).className="error";
-$(id).textContent=message;
-}
-
-function clearError(id){
-$(id).className="";
-$(id).textContent="";
-}
-
-function applyLanguage(){
-document.documentElement.lang=language==="lg"?"lg":"en";
-$("language").value=language;
-
-const fields={
-headerSubtitle:"header",
-welcomeTitle:"welcome",
-welcomeText:"welcomeText",
-languageLabel:"language",
-partnersTitle:"partnersTitle",
-partnersIntro:"partnersIntro",
-partnersNotice:"partnersNotice",
-continueButton:"continue",
-firstWaitingTitle:"firstWaitTitle",
-firstWaitingText:"firstWait",
-firstRejectedTitle:"firstRejectTitle",
-firstRejectedText:"firstReject",
-detailsTitle:"detailsTitle",
-detailsIntro:"detailsIntro",
-fullNameLabel:"fullName",
-phoneLabel:"phone",
-ageLabel:"age",
-emailLabel:"email",
-jobLabel:"job",
-locationLabel:"location",
-privacyNotice:"privacy",
-detailsSubmit:"detailsSubmit",
-detailsWaitingTitle:"detailsWaitTitle",
-detailsWaitingText:"detailsWait",
-detailsRejectedTitle:"detailsRejectTitle",
-detailsRejectedText:"detailsReject",
-purposeTitle:"purposeTitle",
-purposeIntro:"purposeIntro",
-purposeSubmit:"purposeSubmit",
-finalWaitingTitle:"finalWaitTitle",
-finalWaitingText:"finalWait",
-finalRejectedTitle:"finalRejectTitle",
-finalRejectedText:"finalReject",
-awardTitle:"awardTitle",
-awardIntro:"awardIntro",
-awardCategories:"awardCategories",
-awardNotice:"awardNotice",
-awardContinueButton:"awardContinue",
-conversationTitle:"conversationTitle",
-conversationText:"conversationText",
-openChatButton:"openChat",
-footerText:"footer"
-};
-
-Object.entries(fields).forEach(([id,key])=>{
-$(id).textContent=t(key);
-});
-
-const icons=["🤝","🏢","🌍","🏛️","👥","🏬"];
-const list=$("partnersList");
-list.replaceChildren();
-
-t("partners").forEach((item,index)=>{
-const div=document.createElement("div");
-div.className="partner-item";
-
-const icon=document.createElement("span");
-icon.className="partner-icon";
-icon.textContent=icons[index];
-
-div.appendChild(icon);
-div.appendChild(document.createTextNode(item));
-list.appendChild(div);
-});
-
-document.querySelectorAll(".choice").forEach((button,index)=>{
-button.textContent=t("purposes")[index];
-});
-}
-
-$("language").addEventListener("change",()=>{
-language=$("language").value;
-localStorage.setItem("gdf_language",language);
-applyLanguage();
-});
-
-function stopPolling(){
-if(pollTimer){
-clearInterval(pollTimer);
-pollTimer=null;
-}
-}
-
-async function startApplication(){
-if(busy)return;
-
-busy=true;
-clearError("welcomeError");
-
-language=$("language").value;
-localStorage.setItem("gdf_language",language);
-
-$("continueButton").disabled=true;
-$("continueButton").textContent=t("submitting");
-
-try{
-const response=await fetch("/api/applications",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({language})
-});
-
-const data=await response.json();
-
-if(!response.ok || !data.ok){
-throw new Error(data.message || t("networkError"));
-}
-
-token=data.conversationToken;
-reference=data.reference || "";
-
-if(!token)throw new Error(t("networkError"));
-
-localStorage.setItem("gdf_token",token);
-localStorage.setItem("gdf_reference",reference);
-localStorage.removeItem("gdf_chat_opened");
-
-setReferences();
-showPage("firstWaitingPage");
-startPolling();
-
-}catch(error){
-setError("welcomeError",error.message || t("networkError"));
-}finally{
-busy=false;
-$("continueButton").disabled=false;
-$("continueButton").textContent=t("continue");
-}
-}
-
-function setReferences(){
-const value=reference ? "Reference: "+reference : "";
-["referenceOne","referenceDetails","referenceFinal"].forEach(id=>{
-$(id).textContent=value;
-});
-}
-
-function startPolling(){
-stopPolling();
-checkApplicationStatus();
-pollTimer=setInterval(checkApplicationStatus,4000);
-}
-
-async function checkApplicationStatus(){
-if(!token)return;
-
-try{
-const response=await fetch(
-"/api/second-stage/"+encodeURIComponent(token),
-{cache:"no-store"}
+const registrationMatch = window.location.pathname.match(
+  /^\/promoter\/register\/([a-fA-F0-9]+)$/
 );
 
-const data=await response.json();
+const inviteToken = registrationMatch ? registrationMatch[1] : "";
 
-if(!response.ok || !data.ok)return;
+/* ELEMENT HELPERS */
 
-if(data.language && data.language!==language){
-language=data.language;
-localStorage.setItem("gdf_language",language);
-applyLanguage();
+function el(id) {
+  return document.getElementById(id);
 }
 
-if(data.reference){
-reference=data.reference;
-localStorage.setItem("gdf_reference",reference);
+function show(id) {
+  el(id).classList.remove("hidden");
 }
 
-setReferences();
-
-if(data.status==="rejected"){
-stopPolling();
-showPage("firstRejectedPage");
-return;
+function hide(id) {
+  el(id).classList.add("hidden");
 }
 
-if(data.status!=="accepted"){
-showPage("firstWaitingPage");
-return;
+function setMessage(id, message, type) {
+  const target = el(id);
+  target.className = type || "status";
+  target.textContent = message;
 }
 
-switch(data.secondStageStatus){
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {})
+    }
+  });
 
-case "details_submitted":
-stopPolling();
-showPage("detailsWaitingPage");
-break;
+  let result;
 
-case "details_rejected":
-stopPolling();
-showPage("detailsRejectedPage");
-break;
+  try {
+    result = await response.json();
+  } catch (_) {
+    throw new Error("The server returned an invalid response.");
+  }
 
-case "details_approved":
-stopPolling();
-showPage("purposePage");
-break;
+  if (!response.ok || result.ok === false) {
+    throw new Error(
+      result.message || "The request could not be completed."
+    );
+  }
 
-case "submitted":
-stopPolling();
-showPage("finalWaitingPage");
-break;
-
-case "rejected":
-stopPolling();
-showPage("finalRejectedPage");
-break;
-
-case "accepted":
-stopPolling();
-
-if(
-localStorage.getItem("gdf_chat_opened")==="yes" &&
-!cameBackFromChat
-){
-window.location.replace("/chat/"+encodeURIComponent(token));
-return;
+  return result;
 }
 
-showPage("awardPage");
-break;
+/* LANGUAGE */
 
-case "not_submitted":
-default:
-stopPolling();
-showPage("detailsPage");
-break;
+function continueLanguage() {
+  currentLanguage = el("language").value === "lg" ? "lg" : "en";
+
+  localStorage.setItem(STORAGE.language, currentLanguage);
+
+  hide("languageCard");
+
+  if (currentToken) {
+    show("statusCard");
+    el("referenceNumber").textContent = currentReference || "Application";
+    checkStatus();
+    return;
+  }
+
+  if (inviteToken) {
+    show("promoterCard");
+    return;
+  }
+
+  show("welcomeCard");
 }
 
-}catch(error){
-// Keep the current page visible. The next poll will retry.
-}
-}
+function applyLanguage() {
+  if (currentLanguage !== "lg") return;
 
-$("detailsForm").addEventListener("submit",async event=>{
-event.preventDefault();
+  el("welcomeTitle").textContent = "Tukusanyuse";
+  el("welcomeText").textContent =
+    "Tukusanyuse ku GIVE DIRECT SERVICE PROMOTION. Eno ye service eyeetongodde ey'okusolooza n'okwekebejja okusaba kw'obuyambi bw'ensimbi obuyinza okuweebwa ekitongole kyayo.";
 
-if(busy)return;
+  el("amountLabel").textContent =
+    "Omuwendo gw'obuyambi bw'ensimbi bw'osaba (UGX)";
 
-busy=true;
-clearError("detailsError");
-
-const age=Number($("age").value);
-
-if(!Number.isInteger(age)||age<18||age>120){
-setError("detailsError",t("ageError"));
-busy=false;
-return;
+  el("startButton").textContent = "Weyongereyo mu kusaba";
+  el("statusTitle").textContent = "Embeera y'okusaba";
 }
 
-const phone=$("phone").value.trim();
+/* START APPLICATION */
 
-if(!/^\+?256[0-9]{9}$/.test(phone.replace(/[\s()-]/g,""))){
-setError("detailsError",t("phoneError"));
-busy=false;
-return;
+async function startApplication() {
+  const amount = Number(el("requestedAmount").value);
+
+  if (
+    !Number.isFinite(amount) ||
+    amount < 1 ||
+    amount > 100000000
+  ) {
+    alert("Enter a valid requested amount in UGX.");
+    return;
+  }
+
+  const button = el("startButton");
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    const result = await api("/api/applications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        language: currentLanguage,
+        requestedAmount: amount,
+        referralCode: referralCode
+      })
+    });
+
+    currentToken = result.conversationToken;
+    currentReference = result.reference;
+
+    localStorage.setItem(STORAGE.token, currentToken);
+    localStorage.setItem(STORAGE.reference, currentReference);
+
+    hide("welcomeCard");
+    show("statusCard");
+
+    el("referenceNumber").textContent = currentReference;
+
+    setMessage(
+      "statusMessage",
+      "Your application has been received and is awaiting the first review.",
+      "success"
+    );
+
+    startPolling();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = currentLanguage === "lg"
+      ? "Weyongereyo mu kusaba"
+      : "Continue to Application";
+  }
 }
 
-const payload={
-fullName:$("fullName").value.trim(),
-phone:phone,
-age:age,
-email:$("email").value.trim(),
-currentJob:$("currentJob").value.trim(),
-location:$("location").value.trim()
-};
+/* STATUS POLLING */
 
-$("detailsSubmit").disabled=true;
-$("detailsSubmit").textContent=t("submitting");
+async function checkStatus() {
+  if (!currentToken) return;
 
-try{
-const response=await fetch(
-"/api/second-stage/"+encodeURIComponent(token),
-{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify(payload)
+  try {
+    const result = await api(
+      "/api/second-stage/" + encodeURIComponent(currentToken)
+    );
+
+    currentReference = result.reference || currentReference;
+    el("referenceNumber").textContent = currentReference;
+
+    const stage1 = result.status === "accepted" ||
+      result.status === "rejected";
+
+    const details = result.detailsReviewStatus;
+    const purpose = result.purposeReviewStatus;
+
+    el("step1").classList.toggle("active", stage1);
+    el("step2").classList.toggle(
+      "active",
+      details === "submitted" ||
+      details === "accepted" ||
+      details === "rejected"
+    );
+
+    el("step3").classList.toggle(
+      "active",
+      purpose === "submitted" ||
+      purpose === "accepted" ||
+      purpose === "rejected"
+    );
+
+    hide("detailsForm");
+    hide("purposeForm");
+    hide("finalMessage");
+
+    if (result.status === "rejected") {
+      setMessage(
+        "statusMessage",
+        "Your initial request was not accepted at the first review stage.",
+        "error"
+      );
+      return;
+    }
+
+    if (result.status !== "accepted") {
+      setMessage(
+        "statusMessage",
+        "Your application is awaiting the first review.",
+        "status"
+      );
+      return;
+    }
+
+    if (details === "rejected") {
+      setMessage(
+        "statusMessage",
+        "Your personal details were not accepted at the second review stage.",
+        "error"
+      );
+      return;
+    }
+
+    if (!details || details === "not_submitted") {
+      setMessage(
+        "statusMessage",
+        "Your initial request has passed the first review. Please complete your personal details.",
+        "success"
+      );
+      show("detailsForm");
+      return;
+    }
+
+    if (details === "submitted") {
+      setMessage(
+        "statusMessage",
+        "Your personal details are awaiting the second review.",
+        "status"
+      );
+      return;
+    }
+
+    if (details === "accepted" && (!purpose || purpose === "not_submitted")) {
+      setMessage(
+        "statusMessage",
+        "Your personal details have been accepted. Please select your purpose.",
+        "success"
+      );
+      show("purposeForm");
+      return;
+    }
+
+    if (purpose === "submitted") {
+      setMessage(
+        "statusMessage",
+        "Your selected purpose is awaiting the final review.",
+        "status"
+      );
+      return;
+    }
+
+    if (purpose === "rejected") {
+      setMessage(
+        "statusMessage",
+        "Your application was not accepted at the final review stage.",
+        "error"
+      );
+      return;
+    }
+
+    if (purpose === "accepted") {
+      setMessage(
+        "statusMessage",
+        "Your application has passed the final review stage. This does not guarantee payment.",
+        "success"
+      );
+
+      el("finalText").textContent =
+        "Your application has passed the final review stage. You may now use the conversation page. This decision does not guarantee payment or financial assistance.";
+
+      show("finalMessage");
+    }
+  } catch (error) {
+    console.error("Status check:", error.message);
+  }
 }
-);
 
-const data=await response.json();
+function startPolling() {
+  if (pollingTimer) clearInterval(pollingTimer);
 
-if(!response.ok||!data.ok){
-throw new Error(data.message||t("networkError"));
+  checkStatus();
+
+  pollingTimer = setInterval(checkStatus, 5000);
 }
 
-showPage("detailsWaitingPage");
-startPolling();
+/* STAGE 2 DETAILS */
 
-}catch(error){
-setError("detailsError",error.message||t("networkError"));
-}finally{
-busy=false;
-$("detailsSubmit").disabled=false;
-$("detailsSubmit").textContent=t("detailsSubmit");
+async function submitDetails() {
+  const button = el("detailsButton");
+
+  const data = {
+    fullName: el("fullName").value.trim(),
+    phone: el("phone").value.trim(),
+    age: Number(el("age").value),
+    email: el("email").value.trim(),
+    currentJob: el("currentJob").value.trim(),
+    location: el("location").value.trim()
+  };
+
+  if (
+    !data.fullName ||
+    !data.phone ||
+    !Number.isInteger(data.age) ||
+    data.age < 18 ||
+    !data.currentJob ||
+    !data.location
+  ) {
+    alert("Please complete all required personal details. Applicants must be at least 18.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    await api(
+      "/api/second-stage/" + encodeURIComponent(currentToken),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+      }
+    );
+
+    hide("detailsForm");
+
+    setMessage(
+      "statusMessage",
+      "Your personal details have been submitted and are awaiting review.",
+      "success"
+    );
+
+    checkStatus();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit Personal Details";
+  }
 }
+
+/* STAGE 3 PURPOSE */
+
+async function submitPurpose() {
+  const purpose = el("purpose").value;
+
+  if (!purpose) {
+    alert("Please select your purpose.");
+    return;
+  }
+
+  const button = el("purposeButton");
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    await api(
+      "/api/purpose/" + encodeURIComponent(currentToken),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ purpose })
+      }
+    );
+
+    hide("purposeForm");
+
+    setMessage(
+      "statusMessage",
+      "Your purpose has been submitted for final review.",
+      "success"
+    );
+
+    checkStatus();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit Purpose";
+  }
+}
+
+/* CHAT */
+
+function openChat() {
+  if (!currentToken) return;
+
+  localStorage.setItem(STORAGE.chatOpened, "yes");
+
+  window.location.href =
+    "/chat/" + encodeURIComponent(currentToken);
+}
+
+/* FIVE-TAP ADMIN PANEL */
+
+let logoTapCount = 0;
+let logoTapTimer = null;
+
+el("logo").addEventListener("click", function() {
+  logoTapCount++;
+
+  if (logoTapTimer) clearTimeout(logoTapTimer);
+
+  logoTapTimer = setTimeout(function() {
+    logoTapCount = 0;
+  }, 2500);
+
+  if (logoTapCount >= 5) {
+    logoTapCount = 0;
+    show("adminCard");
+    el("adminCard").scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }
 });
 
-function selectPurpose(button){
-selectedPurpose=button.dataset.purpose;
+/* ADMIN GENERATES PROMOTER INVITE */
 
-document.querySelectorAll(".choice").forEach(item=>{
-item.classList.remove("selected");
-});
+async function generateInvite() {
+  const secret = el("adminSecret").value.trim();
 
-button.classList.add("selected");
-clearError("purposeError");
+  if (secret.length < 24) {
+    alert("Enter the correct administrator secret.");
+    return;
+  }
+
+  const resultBox = el("inviteResult");
+  resultBox.className = "status";
+  resultBox.textContent = "Generating invitation...";
+
+  try {
+    const result = await api("/api/admin/invites", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Secret": secret
+      },
+      body: JSON.stringify({})
+    });
+
+    resultBox.className = "success";
+    resultBox.innerHTML = "";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Promoter invitation generated:";
+
+    const link = document.createElement("p");
+    link.textContent = result.invitationLink;
+    link.className = "linkbox";
+
+    const copy = document.createElement("button");
+    copy.textContent = "Copy Invitation Link";
+    copy.onclick = async function() {
+      await navigator.clipboard.writeText(result.invitationLink);
+      copy.textContent = "Copied";
+    };
+
+    resultBox.appendChild(heading);
+    resultBox.appendChild(link);
+    resultBox.appendChild(copy);
+
+    const expiry = document.createElement("p");
+    expiry.className = "small";
+    expiry.textContent = "This invitation expires in 24 hours and can only be used once.";
+
+    resultBox.appendChild(expiry);
+  } catch (error) {
+    setMessage("inviteResult", error.message, "error");
+  }
 }
 
-async function submitPurpose(){
-if(busy)return;
+/* PROMOTER REGISTRATION */
 
-clearError("purposeError");
+async function registerPromoter() {
+  if (!inviteToken) {
+    alert("The promoter invitation link is missing.");
+    return;
+  }
 
-if(!selectedPurpose){
-setError("purposeError",t("choosePurpose"));
-return;
+  const name = el("promoterName").value.trim();
+  const botToken = el("promoterBotToken").value.trim();
+  const chatId = el("promoterChatId").value.trim();
+
+  if (!name || !botToken || !chatId) {
+    alert("Please complete all registration fields.");
+    return;
+  }
+
+  const button = el("registerButton");
+  button.disabled = true;
+  button.textContent = "Connecting Telegram...";
+
+  try {
+    const result = await api("/api/promoters/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name,
+        botToken,
+        chatId,
+        inviteToken
+      })
+    });
+
+    el("promoterBotToken").value = "";
+    el("promoterResult").innerHTML = "";
+
+    const box = document.createElement("div");
+    box.className = "success";
+
+    const title = document.createElement("h3");
+    title.textContent = "Registration successful";
+
+    const nameText = document.createElement("p");
+    nameText.textContent = "Promoter: " + result.promoterName;
+
+    const codeText = document.createElement("p");
+    codeText.textContent = "Your referral code: " + result.referralCode;
+
+    const link = document.createElement("p");
+    link.className = "linkbox";
+    link.textContent = result.referralLink;
+
+    const copy = document.createElement("button");
+    copy.textContent = "Copy Your Referral Link";
+    copy.onclick = async function() {
+      await navigator.clipboard.writeText(result.referralLink);
+      copy.textContent = "Copied";
+    };
+
+    box.appendChild(title);
+    box.appendChild(nameText);
+    box.appendChild(codeText);
+    box.appendChild(link);
+    box.appendChild(copy);
+
+    el("promoterResult").appendChild(box);
+
+    button.textContent = "Registration Completed";
+  } catch (error) {
+    alert(error.message);
+    button.disabled = false;
+    button.textContent = "Complete Registration";
+  }
 }
 
-busy=true;
-$("purposeSubmit").disabled=true;
-$("purposeSubmit").textContent=t("submitting");
+/* INITIAL PAGE SETUP */
 
-try{
-const response=await fetch(
-"/api/purpose/"+encodeURIComponent(token),
-{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({purpose:selectedPurpose})
-}
-);
+(function initializePage() {
+  el("language").value = currentLanguage;
 
-const data=await response.json();
+  if (inviteToken) {
+    hide("languageCard");
+    show("promoterCard");
+    return;
+  }
 
-if(!response.ok||!data.ok){
-throw new Error(data.message||t("networkError"));
-}
+  if (currentToken) {
+    hide("languageCard");
+    show("statusCard");
+    el("referenceNumber").textContent = currentReference || "Application";
+    startPolling();
+    return;
+  }
 
-showPage("finalWaitingPage");
-startPolling();
-
-}catch(error){
-setError("purposeError",error.message||t("networkError"));
-}finally{
-busy=false;
-$("purposeSubmit").disabled=false;
-$("purposeSubmit").textContent=t("purposeSubmit");
-}
-}
-
-function openConversation(){
-if(!token)return;
-
-localStorage.setItem("gdf_chat_opened","yes");
-window.location.href="/chat/"+encodeURIComponent(token);
-}
-
-async function restoreApplication(){
-applyLanguage();
-setReferences();
-
-if(!token){
-showPage("welcomePage");
-return;
-}
-
-showPage("firstWaitingPage");
-await checkApplicationStatus();
-
-if(!pollTimer){
-const visiblePage=[
-"firstWaitingPage",
-"detailsWaitingPage",
-"finalWaitingPage"
-].some(id=>!$(id).classList.contains("hidden"));
-
-if(visiblePage)startPolling();
-}
-}
-
-applyLanguage();
-restoreApplication();
+  applyLanguage();
+})();
 </script>
 
 </body>
