@@ -107,6 +107,16 @@ function cleanMessage(value, max = 10000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+function isPaymentSelectionChoice(text) {
+  const normalized = String(text || "").trim().toLowerCase();
+  return (
+    normalized === "1. mtn mobile money" ||
+    normalized === "mtn mobile money" ||
+    normalized === "2. airtel money" ||
+    normalized === "airtel money"
+  );
+}
+
 function normalizePhone(value) {
   let phone = String(value || "").replace(/[\s()-]/g, "");
 
@@ -336,7 +346,34 @@ async function resolvePromoterId(referralCode) {
   return promoter.rows[0].id;
 }
 
+async function hasApplicantChosenPaymentMethod(applicationId) {
+  const chosen = await pool.query(
+    `SELECT message
+     FROM gdf_conversations
+     WHERE application_id = $1 AND sender = 'customer'`,
+    [applicationId]
+  );
+
+  return chosen.rows.some((row) => isPaymentSelectionChoice(row.message));
+}
+
+async function removePaymentMethodPrompt(applicationId) {
+  await pool.query(
+    `DELETE FROM gdf_conversations
+     WHERE application_id = $1
+       AND sender = 'admin'
+       AND message LIKE 'PAYMENT METHOD SELECTION%'`,
+    [applicationId]
+  );
+}
+
 async function ensurePaymentMethodOpeningMessage(applicationId) {
+  const alreadyChosen = await hasApplicantChosenPaymentMethod(applicationId);
+  if (alreadyChosen) {
+    await removePaymentMethodPrompt(applicationId);
+    return;
+  }
+
   const existing = await pool.query(
     `SELECT id FROM gdf_conversations
      WHERE application_id = $1 AND message = $2
@@ -1482,6 +1519,10 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
       [application.id, message]
     );
 
+    if (isPaymentSelectionChoice(message)) {
+      await removePaymentMethodPrompt(application.id);
+    }
+
     const bot = await getApplicationBot(application);
 
     await sendWithBot(
@@ -1881,7 +1922,7 @@ async function processTelegramUpdate(update, bot) {
         `INSERT INTO gdf_conversations
          (application_id, sender, channel, message,
           media_type, media_file_id, media_mime_type, media_file_name)
-         VALUES ($1,'admin','telegram',$2,'photo',$3,'image/jpeg','telegram-photo.jpg')`,
+         VALUES ($1,'admin','telegram',$2,'photo',$3,$4,$5)`,
         [applicationId, caption, photo.file_id]
       );
 
