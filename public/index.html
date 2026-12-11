@@ -14,6 +14,10 @@ header{background:#12345a;color:white;padding:22px 15px;text-align:center}
 header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
 .container{max-width:650px;margin:22px auto;padding:0 14px}
 .card{background:white;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
+.banner-img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:10px;margin-bottom:18px;background:#eef3f8}
+.funding-list{margin:12px 0 16px;padding-left:20px;line-height:1.6}
+.funding-list li{margin-bottom:4px}
+.lang-heading{margin:18px 0 6px;font-size:15px;font-weight:bold;color:#12345a}
 h2{color:#12345a;margin-top:0}
 h3{color:#12345a}
 p{line-height:1.55}
@@ -48,13 +52,52 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 <div class="container">
 
   <section class="card" id="languageCard">
-    <h2>Select Language / Londa Olulimi</h2>
-    <label for="language">Language</label>
-    <select id="language">
-      <option value="en">English</option>
-      <option value="lg">Luganda</option>
+    <img
+      src="/1000078337.jpg"
+      alt="GIVE DIRECT PROMOTION FOUNDATION FUNDS"
+      class="banner-img"
+    >
+
+    <p id="greetingText">
+      Greetings! Thank you for contacting GIVE DIRECT Organization.
+    </p>
+
+    <p id="appreciationText">
+      We appreciate your interest in our programs.
+    </p>
+
+    <p id="fundingIntroText">
+      Our programs are supported through various funding sources, including:
+    </p>
+
+    <ol class="funding-list" id="fundingSourcesList">
+      <li id="funding1">Voluntary contributions.</li>
+      <li id="funding2">Non-governmental organizations.</li>
+      <li id="funding3">Intergovernmental organizations.</li>
+      <li id="funding4">Foundations and individual donors.</li>
+      <li id="funding5">Private-sector partnerships and other funding initiatives.</li>
+    </ol>
+
+    <p id="eligibilityText">
+      GIVE DIRECT PROGRAMS are intended to support eligible individuals in Kenya, Uganda, Rwanda and Tanzania.
+    </p>
+
+    <div class="lang-heading" id="chooseLanguageHeading">
+      🌐 CHOOSE YOUR PREFERRED LANGUAGE TO PROCEED.
+    </div>
+
+    <label for="language" id="languageSelectPrompt">
+      Please select your preferred language.
+    </label>
+
+    <select id="language" aria-label="Choose your preferred language">
+      <option value="en">1. ENGLISH</option>
+      <option value="lg">2. LUGANDA</option>
     </select>
-    <button onclick="continueLanguage()">Continue</button>
+
+    <button type="button" id="continueLanguageButton" onclick="continueLanguage()">
+      Continue
+    </button>
   </section>
 
   <section class="card hidden" id="welcomeCard">
