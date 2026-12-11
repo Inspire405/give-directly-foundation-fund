@@ -30,7 +30,6 @@ const pool = new Pool({
 });
 
 // Temporary Telegram conversation state.
-// Customer conversations themselves are stored permanently in PostgreSQL.
 const activeApplications = new Map();
 const replyDrafts = new Map();
 
@@ -137,7 +136,9 @@ async function sendTelegram(message, extra = {}) {
 
 async function registerTelegramWebhook() {
   if (!TELEGRAM_BOT_TOKEN || !PUBLIC_BASE_URL) {
-    console.log("Telegram webhook not registered: configure bot token and PUBLIC_BASE_URL.");
+    console.log(
+      "Telegram webhook not registered: configure bot token and PUBLIC_BASE_URL."
+    );
     return;
   }
 
@@ -158,10 +159,12 @@ async function registerTelegramWebhook() {
   }
 }
 
+// Create separate tables exclusively for this website.
+// These names do not modify the other websites' tables.
 async function initializeDatabase() {
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS applications (
-      id BIGSERIAL PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS gdf_applications (
+      id UUID PRIMARY KEY,
       reference VARCHAR(60) UNIQUE NOT NULL,
       full_name VARCHAR(150) NOT NULL,
       phone VARCHAR(20) NOT NULL,
@@ -175,9 +178,10 @@ async function initializeDatabase() {
   `);
 
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS conversations (
+    CREATE TABLE IF NOT EXISTS gdf_conversations (
       id BIGSERIAL PRIMARY KEY,
-      application_id BIGINT NOT NULL REFERENCES applications(id)
+      application_id UUID NOT NULL
+        REFERENCES gdf_applications(id)
         ON DELETE CASCADE,
       sender VARCHAR(20) NOT NULL,
       channel VARCHAR(20) NOT NULL DEFAULT 'website',
@@ -187,13 +191,14 @@ async function initializeDatabase() {
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS conversations_application_idx
-    ON conversations(application_id, created_at)
+    CREATE INDEX IF NOT EXISTS gdf_conversations_application_idx
+    ON gdf_conversations(application_id, created_at)
   `);
 
-  console.log("PostgreSQL tables are ready.");
+  console.log("GDF PostgreSQL tables are ready.");
 }
 
+// Health check.
 app.get("/api/health", async (req, res) => {
   try {
     await pool.query("SELECT 1");
@@ -201,6 +206,7 @@ app.get("/api/health", async (req, res) => {
     res.json({
       ok: true,
       database: "connected",
+      projectTables: "gdf_applications and gdf_conversations",
       telegramConfigured: Boolean(
         TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID
       ),
@@ -209,7 +215,8 @@ app.get("/api/health", async (req, res) => {
       )
     });
   } catch (error) {
-    console.error(error.message);
+    console.error("Health check error:", error.message);
+
     res.status(500).json({
       ok: false,
       database: "disconnected"
@@ -226,15 +233,21 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
     const occupation = clean(req.body.occupation, 150);
     const amount = Number(req.body.amount);
 
-    if (!fullName || !phone || !district ||
-        !Number.isFinite(amount) || amount <= 0 ||
-        amount > 20500000) {
+    if (
+      !fullName ||
+      !phone ||
+      !district ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > 20500000
+    ) {
       return res.status(400).json({
         ok: false,
         message: "Please provide valid application information."
       });
     }
 
+    const applicationId = crypto.randomUUID();
     const reference = generateReference();
     const privateToken = generateToken();
 
@@ -243,13 +256,13 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       .update(privateToken)
       .digest("hex");
 
-    const result = await pool.query(
-      `INSERT INTO applications
-       (reference, full_name, phone, district, requested_amount,
+    await pool.query(
+      `INSERT INTO gdf_applications
+       (id, reference, full_name, phone, district, requested_amount,
         occupation, private_token_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)
-       RETURNING id, reference`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [
+        applicationId,
         reference,
         fullName,
         phone,
@@ -260,18 +273,16 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       ]
     );
 
-    const application = result.rows[0];
-
     const baseUrl = PUBLIC_BASE_URL ||
       `${req.protocol}://${req.get("host")}`;
 
     const privateLink = `${baseUrl}/chat/${privateToken}`;
 
     await pool.query(
-      `INSERT INTO conversations
+      `INSERT INTO gdf_conversations
        (application_id, sender, channel, message)
        VALUES ($1,'system','website',$2)`,
-      [application.id, "Your application has been received."]
+      [applicationId, "Your application has been received."]
     );
 
     const notification =
@@ -291,7 +302,7 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
           inline_keyboard: [[
             {
               text: "Reply to this application",
-              callback_data: `reply:${application.id}`
+              callback_data: `reply:${applicationId}`
             }
           ]]
         }
@@ -321,15 +332,20 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
 app.get("/chat/:token", async (req, res) => {
   try {
     const tokenHash = crypto.createHash("sha256")
-      .update(req.params.token).digest("hex");
+      .update(req.params.token)
+      .digest("hex");
 
     const result = await pool.query(
-      `SELECT id FROM applications WHERE private_token_hash = $1`,
+      `SELECT id
+       FROM gdf_applications
+       WHERE private_token_hash = $1`,
       [tokenHash]
     );
 
     if (!result.rowCount) {
-      return res.status(404).send("Invalid or expired conversation link.");
+      return res.status(404).send(
+        "Invalid or expired conversation link."
+      );
     }
 
     res.sendFile(path.join(__dirname, "public", "chat.html"));
@@ -343,11 +359,12 @@ app.get("/chat/:token", async (req, res) => {
 app.get("/api/chat/:token", async (req, res) => {
   try {
     const tokenHash = crypto.createHash("sha256")
-      .update(req.params.token).digest("hex");
+      .update(req.params.token)
+      .digest("hex");
 
     const result = await pool.query(
       `SELECT id, reference
-       FROM applications
+       FROM gdf_applications
        WHERE private_token_hash = $1`,
       [tokenHash]
     );
@@ -360,7 +377,7 @@ app.get("/api/chat/:token", async (req, res) => {
 
     const messages = await pool.query(
       `SELECT sender, message, created_at
-       FROM conversations
+       FROM gdf_conversations
        WHERE application_id = $1
        ORDER BY created_at ASC`,
       [application.id]
@@ -371,8 +388,10 @@ app.get("/api/chat/:token", async (req, res) => {
       reference: application.reference,
       messages: messages.rows
     });
+
   } catch (error) {
-    console.error(error);
+    console.error("Chat loading error:", error);
+
     res.status(500).json({ ok: false });
   }
 });
@@ -390,11 +409,12 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     }
 
     const tokenHash = crypto.createHash("sha256")
-      .update(req.params.token).digest("hex");
+      .update(req.params.token)
+      .digest("hex");
 
     const result = await pool.query(
       `SELECT id, reference, full_name, phone
-       FROM applications
+       FROM gdf_applications
        WHERE private_token_hash = $1`,
       [tokenHash]
     );
@@ -406,7 +426,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     const application = result.rows[0];
 
     await pool.query(
-      `INSERT INTO conversations
+      `INSERT INTO gdf_conversations
        (application_id, sender, channel, message)
        VALUES ($1,'customer','website',$2)`,
       [application.id, message]
@@ -431,7 +451,10 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
         }
       );
     } catch (error) {
-      console.error("Telegram reply notification failed:", error.message);
+      console.error(
+        "Telegram reply notification failed:",
+        error.message
+      );
     }
 
     res.json({
@@ -440,7 +463,8 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Customer message error:", error);
+
     res.status(500).json({
       ok: false,
       message: "Unable to send your message."
@@ -448,14 +472,15 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   }
 });
 
-// Telegram webhook: receives administrator replies and button presses.
+// Telegram webhook.
 app.post("/telegram/webhook", async (req, res) => {
-  // Respond quickly to Telegram.
   res.sendStatus(200);
 
   try {
     if (TELEGRAM_WEBHOOK_SECRET) {
-      const supplied = req.get("X-Telegram-Bot-Api-Secret-Token");
+      const supplied = req.get(
+        "X-Telegram-Bot-Api-Secret-Token"
+      );
 
       if (supplied !== TELEGRAM_WEBHOOK_SECRET) {
         console.error("Telegram webhook secret did not match.");
@@ -485,7 +510,8 @@ app.post("/telegram/webhook", async (req, res) => {
 
         const result = await pool.query(
           `SELECT id, reference, full_name
-           FROM applications WHERE id = $1`,
+           FROM gdf_applications
+           WHERE id = $1`,
           [applicationId]
         );
 
@@ -498,7 +524,11 @@ app.post("/telegram/webhook", async (req, res) => {
         }
 
         const application = result.rows[0];
-        activeApplications.set(chatId, String(application.id));
+
+        activeApplications.set(
+          chatId,
+          String(application.id)
+        );
 
         await telegram("answerCallbackQuery", {
           callback_query_id: query.id,
@@ -520,10 +550,16 @@ app.post("/telegram/webhook", async (req, res) => {
         const parts = data.split(":");
         const choice = parts[1];
         const applicationId = parts[2];
-        const draftKey = `${chatId}:${query.message.message_id}`;
+
+        const draftKey =
+          `${chatId}:${query.message.message_id}`;
+
         const draft = replyDrafts.get(draftKey);
 
-        if (!draft || draft.applicationId !== applicationId) {
+        if (
+          !draft ||
+          draft.applicationId !== applicationId
+        ) {
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "This reply has expired. Please write it again."
@@ -541,12 +577,14 @@ app.post("/telegram/webhook", async (req, res) => {
 
         const applicationResult = await pool.query(
           `SELECT id, reference
-           FROM applications WHERE id = $1`,
+           FROM gdf_applications
+           WHERE id = $1`,
           [applicationId]
         );
 
         if (!applicationResult.rowCount) {
           replyDrafts.delete(draftKey);
+
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "Application not found."
@@ -555,7 +593,7 @@ app.post("/telegram/webhook", async (req, res) => {
         }
 
         await pool.query(
-          `INSERT INTO conversations
+          `INSERT INTO gdf_conversations
            (application_id, sender, channel, message)
            VALUES ($1,'admin',$2,$3)`,
           [
@@ -575,7 +613,7 @@ app.post("/telegram/webhook", async (req, res) => {
         await telegram("sendMessage", {
           chat_id: chatId,
           text: choice === "both"
-            ? `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}. A copy is recorded in the administrator conversation.`
+            ? `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}.`
             : `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}.`
         });
 
@@ -585,6 +623,7 @@ app.post("/telegram/webhook", async (req, res) => {
       await telegram("answerCallbackQuery", {
         callback_query_id: query.id
       });
+
       return;
     }
 
@@ -611,16 +650,20 @@ app.post("/telegram/webhook", async (req, res) => {
       }
 
       const result = await pool.query(
-        `SELECT reference FROM applications WHERE id = $1`,
+        `SELECT reference
+         FROM gdf_applications
+         WHERE id = $1`,
         [applicationId]
       );
 
       if (!result.rowCount) {
         activeApplications.delete(chatId);
+
         await telegram("sendMessage", {
           chat_id: chatId,
           text: "That application was not found. Select an application again."
         });
+
         return;
       }
 
@@ -658,14 +701,20 @@ app.post("/telegram/webhook", async (req, res) => {
         }
       );
     }
+
   } catch (error) {
-    console.error("Telegram webhook processing error:", error.message);
+    console.error(
+      "Telegram webhook processing error:",
+      error.message
+    );
   }
 });
 
 // Main website.
 app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(
+    path.join(__dirname, "public", "index.html")
+  );
 });
 
 async function startServer() {
@@ -673,9 +722,13 @@ async function startServer() {
     await initializeDatabase();
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(`GIVE DIRECTLY FOUNDATION FUNDS running on port ${PORT}`);
+      console.log(
+        `GIVE DIRECTLY FOUNDATION FUNDS running on port ${PORT}`
+      );
+
       registerTelegramWebhook();
     });
+
   } catch (error) {
     console.error("Startup failed:", error);
     process.exit(1);
