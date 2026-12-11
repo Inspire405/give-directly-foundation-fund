@@ -25,6 +25,7 @@ header p{margin:6px 0 0;font-size:13px;color:#dce8f5}
 .msg-time{display:block;font-size:11px;opacity:.72;margin-top:6px}
 .msg img{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-top:8px}
 .quick-replies{margin:12px 0 6px;padding:12px;background:#f8fbfe;border:1px solid #d5e2f0;border-radius:10px}
+.quick-replies.hidden{display:none}
 .quick-replies-label{font-size:12px;font-weight:bold;color:#12345a;margin-bottom:8px;letter-spacing:.3px}
 .quick-reply-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .quick-btn{width:100%;margin:0;padding:12px 14px;border-radius:8px;border:1px solid #12345a;background:#ffffff;color:#12345a;font-size:14px;font-weight:bold;cursor:pointer;text-align:center}
@@ -90,7 +91,7 @@ button.send-btn:disabled{opacity:.55;cursor:not-allowed}
       <textarea
         id="messageInput"
         maxlength="10000"
-        placeholder="Type your message here (or tap 1. MTN Mobile Money / 2. Airtel Money above)..."
+        placeholder="Type your message here..."
       ></textarea>
 
       <div class="composer-actions">
@@ -121,9 +122,11 @@ button.send-btn:disabled{opacity:.55;cursor:not-allowed}
 
 const tokenMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
 const chatToken = tokenMatch ? decodeURIComponent(tokenMatch[1]) : "";
+const PAYMENT_SELECTION_KEY = `gdf_payment_chosen_${chatToken}`;
 
-let lastRenderedCount = -1;
+let lastRenderedFingerprint = "";
 let isSending = false;
+let paymentChosen = localStorage.getItem(PAYMENT_SELECTION_KEY) === "1";
 
 function el(id) {
   return document.getElementById(id);
@@ -133,6 +136,39 @@ function showError(msg) {
   const box = el("chatError");
   box.textContent = msg;
   box.style.display = msg ? "block" : "none";
+}
+
+function updatePaymentPromptVisibility() {
+  const box = el("quickRepliesBox");
+  if (!box) return;
+  box.classList.toggle("hidden", paymentChosen);
+}
+
+function markPaymentChosen() {
+  paymentChosen = true;
+  if (chatToken) {
+    localStorage.setItem(PAYMENT_SELECTION_KEY, "1");
+  }
+  updatePaymentPromptVisibility();
+}
+
+function isPaymentSelectionChoice(text) {
+  const normalized = String(text || "").trim().toLowerCase();
+  return (
+    normalized === "1. mtn mobile money" ||
+    normalized === "mtn mobile money" ||
+    normalized === "2. airtel money" ||
+    normalized === "airtel money"
+  );
+}
+
+function isPaymentPromptMessage(msgText) {
+  const text = String(msgText || "");
+  return (
+    text.includes("PAYMENT METHOD SELECTION") &&
+    text.includes("1. MTN Mobile Money") &&
+    text.includes("2. Airtel Money")
+  );
 }
 
 function setControlsBusy(busy) {
@@ -152,7 +188,23 @@ function formatTime(isoString) {
 
 function renderMessages(messages) {
   if (!Array.isArray(messages)) return;
-  if (messages.length === lastRenderedCount) return;
+
+  const hasCustomerPaymentChoice =
+    paymentChosen ||
+    messages.some(
+      (item) => item.sender === "customer" && isPaymentSelectionChoice(item.message)
+    );
+
+  if (hasCustomerPaymentChoice) {
+    markPaymentChosen();
+  }
+
+  const visibleMessages = paymentChosen
+    ? messages.filter((item) => !isPaymentPromptMessage(item.message))
+    : messages;
+
+  const fingerprint = `${paymentChosen}:${visibleMessages.map((m) => `${m.id}:${m.message || ""}:${m.mediaUrl || ""}`).join("|")}`;
+  if (fingerprint === lastRenderedFingerprint) return;
 
   const list = el("messagesList");
   const nearBottom =
@@ -160,7 +212,7 @@ function renderMessages(messages) {
 
   list.replaceChildren();
 
-  for (const item of messages) {
+  for (const item of visibleMessages) {
     const bubble = document.createElement("div");
     const sender = ["admin", "customer", "system"].includes(item.sender)
       ? item.sender
@@ -187,9 +239,9 @@ function renderMessages(messages) {
     list.appendChild(bubble);
   }
 
-  lastRenderedCount = messages.length;
+  lastRenderedFingerprint = fingerprint;
 
-  if (nearBottom || lastRenderedCount <= 2) {
+  if (nearBottom || visibleMessages.length <= 2) {
     list.scrollTop = list.scrollHeight;
   }
 }
@@ -229,6 +281,10 @@ async function postTextMessage(text) {
   showError("");
   setControlsBusy(true);
 
+  if (isPaymentSelectionChoice(cleaned)) {
+    markPaymentChosen();
+  }
+
   try {
     const res = await fetch(`/api/chat/${encodeURIComponent(chatToken)}`, {
       method: "POST",
@@ -242,7 +298,7 @@ async function postTextMessage(text) {
     }
 
     el("messageInput").value = "";
-    lastRenderedCount = -1;
+    lastRenderedFingerprint = "";
     await fetchConversation();
   } catch (err) {
     showError(err.message);
@@ -283,7 +339,7 @@ async function sendImageMessage(file) {
     el("messageInput").value = "";
     el("imageInput").value = "";
     el("fileNameLabel").textContent = "No photo selected";
-    lastRenderedCount = -1;
+    lastRenderedFingerprint = "";
     await fetchConversation();
   } catch (err) {
     showError(err.message);
@@ -303,7 +359,7 @@ async function sendMessage() {
 
   const text = el("messageInput").value.trim();
   if (!text) {
-    showError("Tap a mobile money option or type a message first.");
+    showError("Type a message first.");
     return;
   }
 
@@ -317,6 +373,7 @@ el("messageInput").addEventListener("keydown", function (event) {
   }
 });
 
+updatePaymentPromptVisibility();
 fetchConversation();
 setInterval(fetchConversation, 2500);
 </script>
