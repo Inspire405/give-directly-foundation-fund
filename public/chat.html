@@ -3,132 +3,513 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Private Customer Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12345a">
+<title>GIVE DIRECT SERVICE PROMOTION - Conversation</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef2f7;color:#26364a}
-header{background:#12345a;color:white;padding:22px;text-align:center}
-main{max-width:650px;margin:20px auto;padding:15px}
-.panel{background:white;border-radius:12px;padding:16px;box-shadow:0 3px 12px #0001}
-#messages{height:55vh;min-height:300px;overflow-y:auto;border:1px solid #e0e5ec;border-radius:8px;padding:12px}
-.message{padding:11px 13px;margin:10px 0;border-radius:9px;max-width:90%;overflow-wrap:anywhere;white-space:pre-wrap}
-.customer{background:#dcecff;margin-left:auto}
-.admin{background:#e9edf2;margin-right:auto}
-.meta{font-size:11px;color:#667;margin-bottom:5px}
-form{margin-top:14px}
-textarea{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:8px;font:16px Arial;resize:vertical}
-button{width:100%;padding:14px;margin-top:10px;background:#12345a;color:white;border:0;border-radius:8px;font-size:16px;font-weight:bold}
-button:disabled{opacity:.6}
-#status{margin-top:12px;font-size:14px}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f2f5f9;
+  color:#243247;
+}
+header{
+  background:#12345a;
+  color:white;
+  padding:18px 15px;
+  text-align:center;
+}
+header h2{margin:0;font-size:19px}
+header p{margin:7px 0 0;font-size:13px}
+.container{
+  max-width:750px;
+  margin:20px auto;
+  padding:0 12px;
+}
+.panel{
+  background:white;
+  border-radius:12px;
+  box-shadow:0 3px 14px rgba(0,0,0,.07);
+  overflow:hidden;
+}
+.top{
+  padding:16px;
+  border-bottom:1px solid #e5eaf0;
+}
+.top h3{margin:0 0 6px}
+.top p{margin:0;color:#66758a;font-size:13px}
+#messages{
+  height:55vh;
+  min-height:300px;
+  max-height:600px;
+  overflow-y:auto;
+  padding:16px;
+  background:#f8fafc;
+}
+.message{
+  max-width:85%;
+  padding:11px 13px;
+  margin:0 0 13px;
+  border-radius:12px;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap;
+}
+.message.applicant{
+  margin-left:auto;
+  background:#dcecff;
+  border-bottom-right-radius:3px;
+}
+.message.admin{
+  margin-right:auto;
+  background:#e7f4e9;
+  border-bottom-left-radius:3px;
+}
+.message.system{
+  margin:10px auto;
+  background:#fff4d8;
+  text-align:center;
+  max-width:95%;
+  font-size:13px;
+}
+.sender{
+  font-size:12px;
+  font-weight:bold;
+  margin-bottom:5px;
+  color:#34506d;
+}
+.message time{
+  display:block;
+  font-size:10px;
+  color:#718096;
+  margin-top:7px;
+}
+.empty{
+  text-align:center;
+  color:#718096;
+  padding:35px 10px;
+  font-size:14px;
+}
+.composer{
+  padding:14px;
+  border-top:1px solid #e5eaf0;
+}
+textarea{
+  width:100%;
+  min-height:85px;
+  resize:vertical;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  padding:12px;
+  font-family:Arial,sans-serif;
+  font-size:15px;
+  outline:none;
+}
+textarea:focus{border-color:#2563eb}
+button{
+  width:100%;
+  border:0;
+  border-radius:8px;
+  padding:13px;
+  margin-top:10px;
+  background:#12345a;
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.6;cursor:not-allowed}
+.notice{
+  padding:12px;
+  margin-top:12px;
+  background:#fff8e6;
+  border:1px solid #f2dfaa;
+  border-radius:8px;
+  font-size:12px;
+  line-height:1.5;
+  color:#68521b;
+}
+#status{
+  font-size:12px;
+  color:#64748b;
+  margin-top:9px;
+  min-height:16px;
+}
+#error{
+  display:none;
+  padding:12px;
+  margin:12px;
+  border-radius:8px;
+  background:#fee2e2;
+  color:#991b1b;
+  font-size:13px;
+}
+footer{
+  text-align:center;
+  padding:18px;
+  color:#718096;
+  font-size:11px;
+}
+@media(max-width:480px){
+  .container{margin:12px auto}
+  #messages{height:55vh;min-height:280px}
+  .message{max-width:92%}
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<h2>Private Customer Conversation</h2>
-<p>Communicate securely about your application</p>
+  <h2>GIVE DIRECT SERVICE PROMOTION</h2>
+  <p id="headerSubtitle">Applicant conversation</p>
 </header>
 
-<main>
-<div class="panel">
-<h3>Messages</h3>
-<div id="messages">Loading conversation...</div>
+<div class="container">
+  <div class="panel">
 
-<form id="chatForm">
-<textarea id="message" rows="3" maxlength="10000"
-placeholder="Type your message here..." required></textarea>
-<button id="sendButton" type="submit">Send Message</button>
-</form>
-<div id="status" role="status"></div>
+    <div class="top">
+      <h3 id="chatTitle">Your Conversation</h3>
+      <p id="chatDescription">You can send a message to the programme administrator here.</p>
+    </div>
+
+    <div id="error"></div>
+
+    <div id="messages" aria-live="polite">
+      <div class="empty" id="loadingText">Loading conversation...</div>
+    </div>
+
+    <div class="composer">
+      <form id="messageForm">
+        <textarea
+          id="messageInput"
+          maxlength="3000"
+          placeholder="Type your message here..."
+          required
+        ></textarea>
+
+        <button type="submit" id="sendButton">SEND MESSAGE</button>
+        <div id="status"></div>
+      </form>
+
+      <div class="notice" id="privacyNotice">
+        Do not send passwords, mobile money PINs, verification codes (OTPs), or payment details.
+        Only share information necessary for your conversation.
+      </div>
+    </div>
+
+  </div>
 </div>
-</main>
+
+<footer>
+  GIVE DIRECT SERVICE PROMOTION
+  <br>
+  Independent platform. Not affiliated with GiveDirectly or any government agency.
+</footer>
 
 <script>
-const token = window.location.pathname.split("/").pop();
+"use strict";
+
+const translations = {
+  en: {
+    headerSubtitle: "Applicant conversation",
+    chatTitle: "Your Conversation",
+    chatDescription: "You can send a message to the programme administrator here.",
+    loading: "Loading conversation...",
+    empty: "No messages yet. You can send your first message below.",
+    placeholder: "Type your message here...",
+    send: "SEND MESSAGE",
+    sending: "SENDING...",
+    sent: "Message sent.",
+    applicant: "You",
+    admin: "Administrator",
+    system: "System",
+    privacy: "Do not send passwords, mobile money PINs, verification codes (OTPs), or payment details. Only share information necessary for your conversation.",
+    loadError: "Unable to load the conversation. Please refresh the page and try again.",
+    sendError: "Your message could not be sent. Please try again.",
+    emptyMessage: "Please type a message first.",
+    connection: "Connection problem. Trying again...",
+    connected: "Conversation connected."
+  },
+  lg: {
+    headerSubtitle: "Embooza y'omuntu eyeewandiisa",
+    chatTitle: "Embooza Yo",
+    chatDescription: "Osobola okuweereza obubaka eri omuddukanya w'enteekateeka wano.",
+    loading: "Tufunayo embooza yo...",
+    empty: "Tewali bubaka bukyali. Osobola okuweereza obubaka bwo wansi.",
+    placeholder: "Wandiika obubaka bwo wano...",
+    send: "WEEZA OBUBAKA",
+    sending: "TUWEEZA...",
+    sent: "Obubaka bwo buweereddwa.",
+    applicant: "Ggwe",
+    admin: "Omuddukanya",
+    system: "Enteekateeka",
+    privacy: "Towereza password, PIN ya mobile money, OTP, oba ebikwata ku kusasula. Waayo amawulire ageetaagisa mu mbooza yo yokka.",
+    loadError: "Tetusobodde kufuna mbooza yo. Ddamu okuggulawo omuko ogezeeko nate.",
+    sendError: "Obubaka bwo tebusobodde kuweerezebwa. Ddamu ogezeeko.",
+    emptyMessage: "Sooka owandiike obubaka.",
+    connection: "Waliwo ekizibu ku mukutu. Tugezaako nate...",
+    connected: "Embooza eyungiddwa."
+  }
+};
+
+const pathParts = window.location.pathname.split("/").filter(Boolean);
+const token = decodeURIComponent(pathParts[pathParts.length - 1] || "");
+
 const messagesBox = document.getElementById("messages");
-const form = document.getElementById("chatForm");
-const input = document.getElementById("message");
-const statusBox = document.getElementById("status");
+const messageForm = document.getElementById("messageForm");
+const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
+const statusBox = document.getElementById("status");
+const errorBox = document.getElementById("error");
 
-let lastCount = -1;
+let language = "en";
+let translationsInUse = translations.en;
+let polling = false;
+let sending = false;
+let lastMessageSignature = "";
 
-function addMessage(item) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "message " +
-    (item.sender === "customer" ? "customer" : "admin");
-
-  const meta = document.createElement("div");
-  meta.className = "meta";
-  meta.textContent =
-    (item.sender === "customer" ? "You" : "Administrator") +
-    (item.created_at ? " • " + new Date(item.created_at).toLocaleString() : "");
-
-  const content = document.createElement("div");
-  content.textContent = item.message || "";
-
-  wrapper.appendChild(meta);
-  wrapper.appendChild(content);
-  messagesBox.appendChild(wrapper);
+function t(key) {
+  return translationsInUse[key] || translations.en[key] || key;
 }
 
-async function loadMessages() {
-  try {
-    const response = await fetch("/api/chat/" + encodeURIComponent(token));
-    const data = await response.json();
+function applyLanguage() {
+  document.documentElement.lang = language === "lg" ? "lg" : "en";
 
-    if (!response.ok) throw new Error(data.error || "Unable to load messages.");
+  document.getElementById("headerSubtitle").textContent = t("headerSubtitle");
+  document.getElementById("chatTitle").textContent = t("chatTitle");
+  document.getElementById("chatDescription").textContent = t("chatDescription");
+  document.getElementById("privacyNotice").textContent = t("privacy");
+  messageInput.placeholder = t("placeholder");
+  sendButton.textContent = t("send");
+}
 
-    const items = Array.isArray(data.messages) ? data.messages : [];
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.style.display = "block";
+}
 
-    if (items.length !== lastCount) {
-      messagesBox.textContent = "";
-      items.forEach(addMessage);
-      lastCount = items.length;
-      messagesBox.scrollTop = messagesBox.scrollHeight;
+function clearError() {
+  errorBox.textContent = "";
+  errorBox.style.display = "none";
+}
+
+function getMessageText(item) {
+  return String(
+    item.message ??
+    item.message_text ??
+    item.content ??
+    item.text ??
+    ""
+  );
+}
+
+function getSender(item) {
+  const value = String(
+    item.sender ??
+    item.sender_type ??
+    item.role ??
+    item.from ??
+    ""
+  ).toLowerCase();
+
+  if (value.includes("admin") || value.includes("staff")) return "admin";
+  if (value.includes("system")) return "system";
+  return "applicant";
+}
+
+function getTimestamp(item) {
+  return item.created_at || item.createdAt || item.timestamp || "";
+}
+
+function formatTime(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleString(
+    language === "lg" ? "en-GB" : "en-GB",
+    {
+      dateStyle: "medium",
+      timeStyle: "short"
+    }
+  );
+}
+
+function renderMessages(items) {
+  const wasNearBottom =
+    messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 100;
+
+  messagesBox.replaceChildren();
+
+  if (!Array.isArray(items) || items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = t("empty");
+    messagesBox.appendChild(empty);
+    return;
+  }
+
+  for (const item of items) {
+    const sender = getSender(item);
+    const messageText = getMessageText(item);
+
+    const bubble = document.createElement("div");
+    bubble.className = "message " + sender;
+
+    const senderLabel = document.createElement("div");
+    senderLabel.className = "sender";
+
+    if (sender === "admin") {
+      senderLabel.textContent = t("admin");
+    } else if (sender === "system") {
+      senderLabel.textContent = t("system");
+    } else {
+      senderLabel.textContent = t("applicant");
     }
 
-    if (!items.length) messagesBox.textContent = "No messages yet. You can send a message below.";
-  } catch (error) {
-    statusBox.textContent = error.message;
+    const body = document.createElement("div");
+    body.textContent = messageText;
+
+    bubble.appendChild(senderLabel);
+    bubble.appendChild(body);
+
+    const timestamp = formatTime(getTimestamp(item));
+
+    if (timestamp) {
+      const time = document.createElement("time");
+      time.textContent = timestamp;
+      bubble.appendChild(time);
+    }
+
+    messagesBox.appendChild(bubble);
+  }
+
+  if (wasNearBottom) {
+    messagesBox.scrollTop = messagesBox.scrollHeight;
   }
 }
 
-form.addEventListener("submit", async function(event) {
-  event.preventDefault();
+async function loadConversation() {
+  if (!token || polling || document.hidden) return;
 
-  const message = input.value.trim();
-  if (!message) return;
-
-  sendButton.disabled = true;
-  statusBox.textContent = "Sending...";
+  polling = true;
 
   try {
-    const response = await fetch("/api/chat/" + encodeURIComponent(token), {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({message})
-    });
+    const response = await fetch(
+      "/api/chat/" + encodeURIComponent(token),
+      {
+        method: "GET",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      }
+    );
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Message could not be sent.");
+    const data = await response.json().catch(() => ({}));
 
-    input.value = "";
-    statusBox.textContent = "Message sent.";
-    await loadMessages();
+    if (!response.ok) {
+      throw new Error(data.error || data.message || t("loadError"));
+    }
+
+    if (data.language === "lg" || data.language === "en") {
+      language = data.language;
+      translationsInUse = translations[language];
+      applyLanguage();
+    }
+
+    const items = Array.isArray(data.messages)
+      ? data.messages
+      : [];
+
+    const signature = JSON.stringify(items);
+
+    if (signature !== lastMessageSignature) {
+      lastMessageSignature = signature;
+      renderMessages(items);
+    }
+
+    if (!statusBox.textContent) {
+      statusBox.textContent = t("connected");
+    }
+
+    clearError();
+
   } catch (error) {
-    statusBox.textContent = error.message;
+    showError(error.message || t("loadError"));
+    statusBox.textContent = t("connection");
   } finally {
+    polling = false;
+  }
+}
+
+messageForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (sending) return;
+
+  const message = messageInput.value.trim();
+
+  if (!message) {
+    statusBox.textContent = t("emptyMessage");
+    return;
+  }
+
+  if (!token) {
+    showError(t("loadError"));
+    return;
+  }
+
+  sending = true;
+  sendButton.disabled = true;
+  sendButton.textContent = t("sending");
+  statusBox.textContent = "";
+  clearError();
+
+  try {
+    const response = await fetch(
+      "/api/chat/" + encodeURIComponent(token),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({ message })
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || data.message || t("sendError"));
+    }
+
+    messageInput.value = "";
+    statusBox.textContent = t("sent");
+
+    await loadConversation();
+
+  } catch (error) {
+    showError(error.message || t("sendError"));
+  } finally {
+    sending = false;
     sendButton.disabled = false;
+    sendButton.textContent = t("send");
   }
 });
 
-if (!token || token === "chat") {
-  messagesBox.textContent = "Invalid conversation link.";
+if (!token) {
+  showError(t("loadError"));
+  messagesBox.replaceChildren();
 } else {
-  loadMessages();
-  setInterval(loadMessages, 5000);
+  applyLanguage();
+  document.getElementById("loadingText").textContent = t("loading");
+  loadConversation();
+  window.setInterval(loadConversation, 5000);
 }
 </script>
+
 </body>
 </html>
