@@ -405,8 +405,8 @@ const STORAGE = {
 };
 
 let currentLanguage = localStorage.getItem(STORAGE.language) || "en";
-let currentToken = localStorage.getItem(STORAGE.token) || "";
-let currentReference = localStorage.getItem(STORAGE.reference) || "";
+let currentToken = "";
+let currentReference = "";
 let referralCode = localStorage.getItem(STORAGE.referral) || "";
 
 let pollingTimer = null;
@@ -416,9 +416,8 @@ let pollingTimer = null;
 const currentUrl = new URL(window.location.href);
 const returnToStart = currentUrl.searchParams.get("startover") === "1";
 
-/* When returning from chat, begin a fresh application flow.
-   The previous application remains saved in the database. */
-let startingNewApplication = returnToStart;
+/* Always start fresh from the beginning when opening the website link. */
+let startingNewApplication = true;
 
 const urlReferral = currentUrl.searchParams.get("ref");
 
@@ -1063,32 +1062,18 @@ async function registerPromoter() {
     return;
   }
 
-  /* Returning from conversation: always begin at language selection. */
-  if (returnToStart) {
-    hide("detailsCard");
-    hide("purposeCard");
-    hide("welcomeCard");
-    hide("amountCard");
-    hide("statusCard");
-    hide("promoterCard");
-    hide("adminCard");
-    show("languageCard");
-    return;
-  }
-
-  if (currentToken) {
-    hide("languageCard");
-    show("statusCard");
-
-    el("referenceNumber").textContent =
-      currentReference || "Application";
-
+  /* Start fresh from the first page on link click / reload. */
+  hide("detailsCard");
+  hide("purposeCard");
+  hide("welcomeCard");
+  hide("amountCard");
+  hide("statusCard");
+  hide("promoterCard");
+  hide("adminCard");
+  show("languageCard");
+  if (!returnToStart) {
     applyLanguage();
-    startPolling();
-    return;
   }
-
-  applyLanguage();
 })();
 </script>
 
