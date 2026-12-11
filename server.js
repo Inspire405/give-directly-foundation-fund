@@ -48,6 +48,8 @@ const pool = new Pool({
 
 const activeApplications = new Map();
 const replyDrafts = new Map();
+/* Key: `${applicationId}:${gate}` -> { decision: 'pending' | 'accepted' | 'rejected', updatedAt } */
+const gateDecisions = new Map();
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
@@ -62,7 +64,7 @@ app.use(express.static(PUBLIC_DIR));
 
 const applicationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  limit: 15,
   standardHeaders: true,
   legacyHeaders: false
 });
@@ -97,6 +99,15 @@ function clean(value, max = 200) {
 
 function cleanMessage(value, max = 10000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function normalizePhone(value) {
+  let phone = String(value || "").replace(/[\s()-]/g, "");
+
+  if (phone.startsWith("0")) phone = "+256" + phone.slice(1);
+  else if (phone.startsWith("256")) phone = "+" + phone;
+
+  return /^\+256[0-9]{9}$/.test(phone) ? phone : null;
 }
 
 function escapeHtml(value) {
@@ -134,6 +145,18 @@ function safeEqual(a, b) {
 
   return first.length === second.length &&
     crypto.timingSafeEqual(first, second);
+}
+
+function setGateDecision(applicationId, gate, decision) {
+  gateDecisions.set(`${applicationId}:${gate}`, {
+    decision,
+    updatedAt: Date.now()
+  });
+}
+
+function getGateDecision(applicationId, gate) {
+  const entry = gateDecisions.get(`${applicationId}:${gate}`);
+  return entry ? entry.decision : "pending";
 }
 
 /* ENCRYPTION */
@@ -293,6 +316,22 @@ async function getApplicationBot(application) {
     chatId: TELEGRAM_ADMIN_CHAT_ID,
     promoterId: null
   };
+}
+
+async function resolvePromoterId(referralCode) {
+  if (!referralCode) return null;
+
+  const promoter = await pool.query(
+    `SELECT id FROM gdf_promoters
+     WHERE referral_code = $1 AND active = TRUE`,
+    [referralCode]
+  );
+
+  if (!promoter.rowCount) {
+    throw new Error("This referral link is invalid or inactive.");
+  }
+
+  return promoter.rows[0].id;
 }
 
 async function addConversationMessage(applicationId, sender, message) {
@@ -470,28 +509,6 @@ async function registerAllPromoterWebhooks() {
   }
 }
 
-/* APPLICATION STATUS */
-
-function statusForWebsite(application) {
-  const accepted =
-    application.status === "accepted" ||
-    application.purpose_review_status === "accepted" ||
-    application.second_stage_status === "accepted";
-
-  const rejected =
-    application.status === "rejected" ||
-    application.purpose_review_status === "rejected" ||
-    application.second_stage_status === "rejected";
-
-  const state = accepted ? "accepted" : rejected ? "rejected" : "received";
-
-  return {
-    detailsReviewStatus: state,
-    purposeReviewStatus: state,
-    secondStageStatus: state
-  };
-}
-
 /* ADMIN: GENERATE PROMOTER INVITATION */
 
 app.post("/api/admin/invites", async (req, res) => {
@@ -664,7 +681,7 @@ app.get("/api/health", async (req, res) => {
       ok: true,
       database: "connected",
       projectTables: true,
-      approvalStages: 1,
+      gateFlow: ["language", "details", "amount"],
       photoMessaging: true,
       promoterSystem: true,
       activePromoters: promoters.rows[0].total,
@@ -679,25 +696,224 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-/* APPLICATION SUBMISSION -> DIRECT TO OPEN CONVERSATION REVIEW ON TELEGRAM */
+/* GATE 1: LANGUAGE -> TELEGRAM ACCEPT / REJECT */
 
-app.post("/api/applications", applicationLimiter, async (req, res) => {
+app.post("/api/gate/language", applicationLimiter, async (req, res) => {
   let applicationId;
 
   try {
     const language = req.body.language === "lg" ? "lg" : "en";
     const referralCode = clean(req.body.referralCode || req.body.ref, 30).toUpperCase();
-    const fullName = clean(req.body.fullName, 150) || null;
-    const phone = clean(req.body.phone, 20) || null;
-    const ageRaw = Number(req.body.age);
-    const age = Number.isInteger(ageRaw) && ageRaw >= 18 && ageRaw <= 120 ? ageRaw : null;
-    const email = clean(req.body.email, 200) || null;
-    const currentJob = clean(req.body.currentJob, 150) || null;
-    const currentLocation = clean(req.body.location, 150) || null;
-    const purpose = clean(req.body.purpose, 100) || null;
+
+    let promoterId = null;
+    if (referralCode) {
+      promoterId = await resolvePromoterId(referralCode);
+    }
+
+    const existingToken = clean(req.body.token, 128);
+    let reference = "";
+    let privateToken = existingToken;
+
+    if (existingToken) {
+      const existing = await pool.query(
+        `SELECT id, reference, promoter_id
+         FROM gdf_applications
+         WHERE private_token_hash = $1`,
+        [hashToken(existingToken)]
+      );
+
+      if (existing.rowCount) {
+        applicationId = existing.rows[0].id;
+        reference = existing.rows[0].reference;
+        promoterId = existing.rows[0].promoter_id || promoterId;
+
+        await pool.query(
+          `UPDATE gdf_applications
+           SET language = $1, promoter_id = COALESCE($2, promoter_id)
+           WHERE id = $3`,
+          [language, promoterId, applicationId]
+        );
+      }
+    }
+
+    if (!applicationId) {
+      applicationId = crypto.randomUUID();
+      reference = generateReference();
+      privateToken = generateToken();
+
+      await pool.query(
+        `INSERT INTO gdf_applications
+         (id, reference, private_token_hash, status, language, promoter_id)
+         VALUES ($1,$2,$3,'pending_language',$4,$5)`,
+        [applicationId, reference, hashToken(privateToken), language, promoterId]
+      );
+    }
+
+    setGateDecision(applicationId, "language", "pending");
+
+    const bot = await getApplicationBot({ id: applicationId, promoter_id: promoterId });
+
+    await sendWithBot(
+      bot,
+      `<b>GATE 1 — LANGUAGE REVIEW</b>\n\n` +
+      `<b>Reference:</b> ${escapeHtml(reference)}\n` +
+      `<b>Language:</b> ${language === "lg" ? "Luganda" : "English"}\n\n` +
+      `Approve to continue to Applicant Details:`,
+      {
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "ACCEPT",
+              callback_data: `gate:language:accept:${applicationId}`
+            },
+            {
+              text: "REJECT",
+              callback_data: `gate:language:reject:${applicationId}`
+            }
+          ]]
+        }
+      }
+    );
+
+    res.json({
+      ok: true,
+      gate: "language",
+      decision: "pending",
+      reference,
+      conversationToken: privateToken
+    });
+  } catch (error) {
+    console.error("Language gate error:", error.message);
+    res.status(400).json({
+      ok: false,
+      message: error.message || "Unable to send language step for Telegram review."
+    });
+  }
+});
+
+/* GATE 2: DETAILS -> TELEGRAM ACCEPT / REJECT */
+
+app.post("/api/gate/details", applicationLimiter, async (req, res) => {
+  try {
+    const token = clean(req.body.token, 128);
+    if (!token) {
+      return res.status(400).json({
+        ok: false,
+        message: "Missing application session token."
+      });
+    }
+
+    const found = await pool.query(
+      `SELECT id, reference, language, promoter_id
+       FROM gdf_applications
+       WHERE private_token_hash = $1`,
+      [hashToken(token)]
+    );
+
+    if (!found.rowCount) {
+      return res.status(404).json({
+        ok: false,
+        message: "Application session not found."
+      });
+    }
+
+    const application = found.rows[0];
+    const fullName = clean(req.body.fullName, 150);
+    const phone = normalizePhone(req.body.phone);
+    const age = Number(req.body.age);
+    const email = clean(req.body.email, 200);
+    const currentJob = clean(req.body.currentJob, 150);
+    const location = clean(req.body.location, 150);
+
+    if (
+      !fullName ||
+      !phone ||
+      !Number.isInteger(age) ||
+      age < 18 ||
+      age > 120 ||
+      !currentJob ||
+      !location ||
+      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    ) {
+      return res.status(400).json({
+        ok: false,
+        message: "Check your details. Applicants must be at least 18 and phone must be valid."
+      });
+    }
+
+    await pool.query(
+      `UPDATE gdf_applications
+       SET full_name = $1,
+           phone = $2,
+           age = $3,
+           email = $4,
+           current_job = $5,
+           current_location = $6,
+           details_review_status = 'submitted'
+       WHERE id = $7`,
+      [fullName, phone, age, email || null, currentJob, location, application.id]
+    );
+
+    setGateDecision(application.id, "details", "pending");
+
+    const bot = await getApplicationBot(application);
+
+    await sendWithBot(
+      bot,
+      `<b>GATE 2 — APPLICANT DETAILS REVIEW</b>\n\n` +
+      `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
+      `<b>Name:</b> ${escapeHtml(fullName)}\n` +
+      `<b>Phone:</b> ${escapeHtml(phone)}\n` +
+      `<b>Age:</b> ${age}\n` +
+      `<b>Email:</b> ${escapeHtml(email || "Not provided")}\n` +
+      `<b>Occupation:</b> ${escapeHtml(currentJob)}\n` +
+      `<b>Location:</b> ${escapeHtml(location)}\n\n` +
+      `Approve to continue to Purpose selection:`,
+      {
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "ACCEPT",
+              callback_data: `gate:details:accept:${application.id}`
+            },
+            {
+              text: "REJECT",
+              callback_data: `gate:details:reject:${application.id}`
+            }
+          ]]
+        }
+      }
+    );
+
+    res.json({
+      ok: true,
+      gate: "details",
+      decision: "pending",
+      reference: application.reference,
+      conversationToken: token
+    });
+  } catch (error) {
+    console.error("Details gate error:", error.message);
+    res.status(500).json({
+      ok: false,
+      message: "Unable to send details for Telegram review."
+    });
+  }
+});
+
+/* GATE 3: AMOUNT -> TELEGRAM ACCEPT / REJECT -> OPEN CONVERSATION */
+
+app.post("/api/gate/amount", applicationLimiter, async (req, res) => {
+  try {
+    const token = clean(req.body.token, 128);
+    if (!token) {
+      return res.status(400).json({
+        ok: false,
+        message: "Missing application session token."
+      });
+    }
 
     const requestedAmount = Number(req.body.requestedAmount);
-
     if (
       !Number.isFinite(requestedAmount) ||
       requestedAmount < 1 ||
@@ -709,81 +925,44 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       });
     }
 
-    let promoterId = null;
+    const found = await pool.query(
+      `SELECT id, reference, full_name, phone, age, current_job,
+              current_location, purpose, language, promoter_id
+       FROM gdf_applications
+       WHERE private_token_hash = $1`,
+      [hashToken(token)]
+    );
 
-    if (referralCode) {
-      const promoter = await pool.query(
-        `SELECT id FROM gdf_promoters
-         WHERE referral_code = $1 AND active = TRUE`,
-        [referralCode]
-      );
-
-      if (!promoter.rowCount) {
-        return res.status(400).json({
-          ok: false,
-          message: "This referral link is invalid or inactive."
-        });
-      }
-
-      promoterId = promoter.rows[0].id;
+    if (!found.rowCount) {
+      return res.status(404).json({
+        ok: false,
+        message: "Application session not found."
+      });
     }
 
-    applicationId = crypto.randomUUID();
-
-    const reference = generateReference();
-    const privateToken = generateToken();
+    const application = found.rows[0];
+    const purpose = clean(req.body.purpose, 100) || application.purpose || null;
 
     await pool.query(
-      `INSERT INTO gdf_applications
-       (id, reference, full_name, phone, age, email, current_job,
-        current_location, purpose, private_token_hash, status,
-        language, requested_amount, promoter_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'received',$11,$12,$13)`,
-      [
-        applicationId,
-        reference,
-        fullName,
-        phone,
-        age,
-        email,
-        currentJob,
-        currentLocation,
-        purpose,
-        hashToken(privateToken),
-        language,
-        requestedAmount,
-        promoterId
-      ]
+      `UPDATE gdf_applications
+       SET requested_amount = $1,
+           purpose = COALESCE($2, purpose),
+           purpose_review_status = 'submitted'
+       WHERE id = $3`,
+      [requestedAmount, purpose, application.id]
     );
 
-    await addConversationMessage(
-      applicationId,
-      "system",
-      localized(
-        language,
-        "Please wait... Your request has been sent to Telegram for review.",
-        "Nsaba olindeko... Okusaba kwo kusindikiddwa ku Telegram okwekebejjebwa."
-      )
-    );
-
-    const application = {
-      id: applicationId,
-      promoter_id: promoterId
-    };
+    setGateDecision(application.id, "amount", "pending");
 
     const bot = await getApplicationBot(application);
 
-    const detailsLines = [];
-    if (fullName) detailsLines.push(`<b>Name:</b> ${escapeHtml(fullName)}`);
-    if (phone) detailsLines.push(`<b>Phone:</b> ${escapeHtml(phone)}`);
-    if (purpose) detailsLines.push(`<b>Purpose:</b> ${escapeHtml(purpose)}`);
-
     await sendWithBot(
       bot,
-      `<b>NEW REQUEST — OPEN CONVERSATION REVIEW</b>\n\n` +
-      `<b>Reference:</b> ${escapeHtml(reference)}\n` +
-      `<b>Language:</b> ${language === "lg" ? "Luganda" : "English"}\n` +
-      (detailsLines.length ? `${detailsLines.join("\n")}\n` : "") +
+      `<b>GATE 3 — AMOUNT &amp; CONVERSATION REVIEW</b>\n\n` +
+      `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
+      `<b>Name:</b> ${escapeHtml(application.full_name || "Not provided")}\n` +
+      `<b>Phone:</b> ${escapeHtml(application.phone || "Not provided")}\n` +
+      `<b>Purpose:</b> ${escapeHtml(purpose || "Not selected")}\n` +
       `<b>Amount:</b> UGX ${requestedAmount.toLocaleString("en-UG")}\n\n` +
       `ACCEPT unlocks Open Conversation:`,
       {
@@ -791,44 +970,99 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
           inline_keyboard: [[
             {
               text: "ACCEPT",
-              callback_data: `chatgate:accept:${applicationId}`
+              callback_data: `gate:amount:accept:${application.id}`
             },
             {
               text: "REJECT",
-              callback_data: `chatgate:reject:${applicationId}`
+              callback_data: `gate:amount:reject:${application.id}`
             }
           ]]
         }
       }
     );
 
-    res.status(201).json({
+    res.json({
       ok: true,
-      reference,
-      conversationToken: privateToken,
-      language,
-      status: "received"
+      gate: "amount",
+      decision: "pending",
+      reference: application.reference,
+      conversationToken: token
     });
   } catch (error) {
-    console.error("Application submission error:", error.message);
-
-    if (applicationId) {
-      try {
-        await pool.query(
-          "DELETE FROM gdf_applications WHERE id = $1",
-          [applicationId]
-        );
-      } catch (_) {}
-    }
-
+    console.error("Amount gate error:", error.message);
     res.status(500).json({
       ok: false,
-      message: "Unable to send your request for review. Please try again."
+      message: "Unable to send amount for Telegram review."
     });
   }
 });
 
-/* APPLICATION STATUS */
+/* GATE STATUS POLLING */
+
+app.get("/api/gate-status", async (req, res) => {
+  try {
+    const token = clean(req.query.token, 128);
+    const gate = clean(req.query.gate, 30);
+
+    if (!token || !["language", "details", "amount"].includes(gate)) {
+      return res.status(400).json({
+        ok: false,
+        message: "Invalid gate status request."
+      });
+    }
+
+    const found = await pool.query(
+      `SELECT id, reference, status, details_review_status, purpose_review_status
+       FROM gdf_applications
+       WHERE private_token_hash = $1`,
+      [hashToken(token)]
+    );
+
+    if (!found.rowCount) {
+      return res.status(404).json({
+        ok: false,
+        message: "Application not found."
+      });
+    }
+
+    const application = found.rows[0];
+    let decision = getGateDecision(application.id, gate);
+
+    if (decision === "pending") {
+      if (gate === "details" && application.details_review_status === "accepted") {
+        decision = "accepted";
+      } else if (gate === "details" && application.details_review_status === "rejected") {
+        decision = "rejected";
+      } else if (
+        gate === "amount" &&
+        (application.status === "accepted" || application.purpose_review_status === "accepted")
+      ) {
+        decision = "accepted";
+      } else if (gate === "amount" && application.purpose_review_status === "rejected") {
+        decision = "rejected";
+      }
+    }
+
+    res.json({
+      ok: true,
+      gate,
+      decision,
+      reference: application.reference,
+      conversationToken: token,
+      message:
+        decision === "rejected"
+          ? `Rejected on Telegram during ${gate} review.`
+          : decision === "accepted"
+            ? `Accepted on Telegram during ${gate} review.`
+            : "Please wait..."
+    });
+  } catch (error) {
+    console.error("Gate status error:", error.message);
+    res.status(500).json({ ok: false });
+  }
+});
+
+/* HEALTH & CHAT ROUTES */
 
 app.get("/api/second-stage/:token", async (req, res) => {
   try {
@@ -845,12 +1079,15 @@ app.get("/api/second-stage/:token", async (req, res) => {
     }
 
     const application = result.rows[0];
+    const accepted =
+      application.status === "accepted" ||
+      application.purpose_review_status === "accepted";
 
     res.json({
       ok: true,
       reference: application.reference,
-      status: application.status,
-      ...statusForWebsite(application),
+      status: accepted ? "accepted" : application.status,
+      purposeReviewStatus: accepted ? "accepted" : application.purpose_review_status,
       language: application.language || "en"
     });
   } catch (error) {
@@ -858,8 +1095,6 @@ app.get("/api/second-stage/:token", async (req, res) => {
     res.status(500).json({ ok: false });
   }
 });
-
-/* CHAT PAGE */
 
 app.get("/chat/:token", async (req, res) => {
   try {
@@ -886,8 +1121,6 @@ app.get("/chat/:token", async (req, res) => {
     res.status(500).send("Unable to open conversation.");
   }
 });
-
-/* LOAD CHAT */
 
 app.get("/api/chat/:token", async (req, res) => {
   try {
@@ -934,8 +1167,6 @@ app.get("/api/chat/:token", async (req, res) => {
     res.status(500).json({ ok: false });
   }
 });
-
-/* CHAT PHOTO DISPLAY */
 
 app.get("/api/chat/:token/media/:messageId", async (req, res) => {
   try {
@@ -997,8 +1228,6 @@ app.get("/api/chat/:token/media/:messageId", async (req, res) => {
     if (!res.headersSent) res.sendStatus(500);
   }
 });
-
-/* APPLICANT TEXT MESSAGE */
 
 app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   try {
@@ -1066,8 +1295,6 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     });
   }
 });
-
-/* APPLICANT PHOTO MESSAGE */
 
 app.post(
   "/api/chat/:token/image",
@@ -1183,13 +1410,16 @@ async function processTelegramUpdate(update, bot) {
 
     const data = String(query.data || "");
 
+    /* HANDLE GATE ACCEPT / REJECT CALLBACKS */
     const gateMatch = data.match(
-      /^(?:chatgate|stage[123]):(accept|reject):([0-9a-f-]{36})$/i
+      /^gate:(language|details|amount):(accept|reject):([0-9a-f-]{36})$/i
     );
 
     if (gateMatch) {
-      const accepted = gateMatch[1] === "accept";
-      const applicationId = gateMatch[2];
+      const gate = gateMatch[1].toLowerCase();
+      const accepted = gateMatch[2].toLowerCase() === "accept";
+      const applicationId = gateMatch[3];
+      const decision = accepted ? "accepted" : "rejected";
 
       const found = await pool.query(
         `SELECT * FROM gdf_applications WHERE id=$1`,
@@ -1217,40 +1447,35 @@ async function processTelegramUpdate(update, bot) {
         return;
       }
 
-      const decision = accepted ? "accepted" : "rejected";
+      setGateDecision(applicationId, gate, decision);
 
-      const changed = await pool.query(
-        `UPDATE gdf_applications
-         SET status=$1,
-             details_review_status=$1,
-             purpose_review_status=$1,
-             second_stage_status=$1
-         WHERE id=$2 AND status='received'
-         RETURNING id`,
-        [decision, applicationId]
-      );
+      if (gate === "details") {
+        await pool.query(
+          `UPDATE gdf_applications SET details_review_status=$1 WHERE id=$2`,
+          [decision, applicationId]
+        );
+      } else if (gate === "amount") {
+        await pool.query(
+          `UPDATE gdf_applications
+           SET status=$1,
+               purpose_review_status=$1,
+               second_stage_status=$1
+           WHERE id=$2`,
+          [decision, applicationId]
+        );
 
-      if (!changed || !changed.rowCount) {
-        await botRequest(bot.token, "answerCallbackQuery", {
-          callback_query_id: query.id,
-          text: "Already reviewed."
-        });
-        return;
-      }
-
-      const notice = accepted
-        ? localized(
-            application.language,
-            "Accepted on Telegram. You can now open the conversation.",
-            "Bikkiriziddwa ku Telegram. Kati osobola okuggulawo emboozi."
-          )
-        : localized(
-            application.language,
-            "Your request was rejected on Telegram.",
-            "Okusaba kwo kugaanyiwe ku Telegram."
+        if (accepted) {
+          await addConversationMessage(
+            applicationId,
+            "system",
+            localized(
+              application.language,
+              "Accepted on Telegram. You can now open the conversation.",
+              "Bikkiriziddwa ku Telegram. Kati osobola okuggulawo emboozi."
+            )
           );
-
-      await addConversationMessage(applicationId, "system", notice);
+        }
+      }
 
       await botRequest(bot.token, "answerCallbackQuery", {
         callback_query_id: query.id,
@@ -1267,7 +1492,7 @@ async function processTelegramUpdate(update, bot) {
 
       await botRequest(bot.token, "sendMessage", {
         chat_id: chatId,
-        text: `${application.reference}: ${decision.toUpperCase()}.`
+        text: `${application.reference} [${gate.toUpperCase()}]: ${decision.toUpperCase()}.`
       });
 
       return;
