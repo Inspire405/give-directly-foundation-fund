@@ -29,11 +29,11 @@ const pool = new Pool({
     : undefined
 });
 
-// Temporary Telegram conversation state.
 const activeApplications = new Map();
 const replyDrafts = new Map();
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "50kb" }));
@@ -159,8 +159,6 @@ async function registerTelegramWebhook() {
   }
 }
 
-// Create separate tables exclusively for this website.
-// These names do not modify the other websites' tables.
 async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS gdf_applications (
@@ -198,7 +196,6 @@ async function initializeDatabase() {
   console.log("GDF PostgreSQL tables are ready.");
 }
 
-// Health check.
 app.get("/api/health", async (req, res) => {
   try {
     await pool.query("SELECT 1");
@@ -224,7 +221,6 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-// Submit a new application.
 app.post("/api/applications", applicationLimiter, async (req, res) => {
   try {
     const fullName = clean(req.body.fullName, 150);
@@ -328,7 +324,6 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
   }
 });
 
-// Display a customer's private conversation.
 app.get("/chat/:token", async (req, res) => {
   try {
     const tokenHash = crypto.createHash("sha256")
@@ -355,7 +350,6 @@ app.get("/chat/:token", async (req, res) => {
   }
 });
 
-// Load conversation messages.
 app.get("/api/chat/:token", async (req, res) => {
   try {
     const tokenHash = crypto.createHash("sha256")
@@ -391,12 +385,10 @@ app.get("/api/chat/:token", async (req, res) => {
 
   } catch (error) {
     console.error("Chat loading error:", error);
-
     res.status(500).json({ ok: false });
   }
 });
 
-// Receive a customer's website message.
 app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   try {
     const message = cleanMessage(req.body.message, 10000);
@@ -472,7 +464,6 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   }
 });
 
-// Telegram webhook.
 app.post("/telegram/webhook", async (req, res) => {
   res.sendStatus(200);
 
@@ -490,7 +481,6 @@ app.post("/telegram/webhook", async (req, res) => {
 
     const update = req.body;
 
-    // Handle inline button presses.
     if (update.callback_query) {
       const query = update.callback_query;
       const chatId = String(query.message?.chat?.id || "");
@@ -525,10 +515,7 @@ app.post("/telegram/webhook", async (req, res) => {
 
         const application = result.rows[0];
 
-        activeApplications.set(
-          chatId,
-          String(application.id)
-        );
+        activeApplications.set(chatId, String(application.id));
 
         await telegram("answerCallbackQuery", {
           callback_query_id: query.id,
@@ -551,15 +538,10 @@ app.post("/telegram/webhook", async (req, res) => {
         const choice = parts[1];
         const applicationId = parts[2];
 
-        const draftKey =
-          `${chatId}:${query.message.message_id}`;
-
+        const draftKey = `${chatId}:${query.message.message_id}`;
         const draft = replyDrafts.get(draftKey);
 
-        if (
-          !draft ||
-          draft.applicationId !== applicationId
-        ) {
+        if (!draft || draft.applicationId !== applicationId) {
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "This reply has expired. Please write it again."
@@ -612,9 +594,8 @@ app.post("/telegram/webhook", async (req, res) => {
 
         await telegram("sendMessage", {
           chat_id: chatId,
-          text: choice === "both"
-            ? `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}.`
-            : `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}.`
+          text:
+            `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}.`
         });
 
         return;
@@ -627,7 +608,6 @@ app.post("/telegram/webhook", async (req, res) => {
       return;
     }
 
-    // Handle ordinary administrator text messages.
     if (update.message) {
       const message = update.message;
       const chatId = String(message.chat?.id || "");
@@ -677,18 +657,14 @@ app.post("/telegram/webhook", async (req, res) => {
           `Choose where to deliver this message:`,
         reply_markup: {
           inline_keyboard: [
-            [
-              {
-                text: "Send to Website",
-                callback_data: `deliver:web:${applicationId}`
-              }
-            ],
-            [
-              {
-                text: "Send to Both",
-                callback_data: `deliver:both:${applicationId}`
-              }
-            ]
+            [{
+              text: "Send to Website",
+              callback_data: `deliver:web:${applicationId}`
+            }],
+            [{
+              text: "Send to Both",
+              callback_data: `deliver:both:${applicationId}`
+            }]
           ]
         }
       });
@@ -710,11 +686,8 @@ app.post("/telegram/webhook", async (req, res) => {
   }
 });
 
-// Main website.
 app.get("*", (req, res) => {
-  res.sendFile(
-    path.join(__dirname, "public", "index.html")
-  );
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 async function startServer() {
