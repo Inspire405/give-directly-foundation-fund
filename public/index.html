@@ -134,10 +134,10 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </p>
 
     <label for="fullName">Full name</label>
-    <input id="fullName" maxlength="150" placeholder="Enter your full name">
+    <input id="fullName" maxlength="150" placeholder="Enter your full name" oninput="updateCongratulationsHeader()">
 
     <label for="phone">Phone number</label>
-    <input id="phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
+    <input id="phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX" oninput="updateCongratulationsHeader()">
 
     <label for="age">Age</label>
     <input id="age" type="number" min="18" max="120" placeholder="Your age">
@@ -426,6 +426,15 @@ function hide(id) {
   el(id).classList.add("hidden");
 }
 
+function updateCongratulationsHeader() {
+  const rawName = el("fullName").value.trim().toUpperCase();
+  const rawPhone = el("phone").value.trim();
+  const displayName = rawName || "NICHOLAS";
+  el("congratulationsHeading").textContent = rawPhone
+    ? `CONGRATULATIONS, ${displayName} (${rawPhone})!`
+    : `CONGRATULATIONS, ${displayName}!`;
+}
+
 function setResultBox(id, message, type) {
   const target = el(id);
   target.className = type || "status";
@@ -573,6 +582,8 @@ async function submitDetailsGate() {
     return;
   }
 
+  updateCongratulationsHeader();
+
   const btn = el("detailsSubmitButton");
   const backBtn = el("backToLanguageButton");
   btn.disabled = true;
@@ -673,9 +684,7 @@ function proceedToAmount() {
     return;
   }
 
-  const rawName = el("fullName").value.trim().toUpperCase();
-  const displayName = rawName || "NICHOLAS";
-  el("congratulationsHeading").textContent = `CONGRATULATIONS, ${displayName}!`;
+  updateCongratulationsHeader();
 
   hide("purposeCard");
   show("amountCard");
@@ -953,6 +962,7 @@ async function registerPromoter() {
 /* ALWAYS START FRESH FROM LANGUAGE CARD ON LINK CLICK */
 (function initializePage() {
   el("language").value = currentLanguage;
+  updateCongratulationsHeader();
 
   if (inviteToken) {
     hide("languageCard");
