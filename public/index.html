@@ -34,6 +34,12 @@ header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
 .purpose-title{font-size:15px;font-weight:bold;color:#12345a}
 .plus-btn{width:38px;height:38px;margin-top:0;padding:0;border-radius:50%;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;background:#e8eef5;color:#12345a;flex-shrink:0}
 .purpose-item.active .plus-btn{background:#12345a;color:#fff}
+.confirm-details-box{background:#f8fbfe;border:1px solid #c5d7ec;border-radius:10px;padding:16px;margin:16px 0}
+.confirm-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e4ecf5;font-size:15px}
+.confirm-row:last-child{border-bottom:0;padding-bottom:0}
+.confirm-row:first-child{padding-top:0}
+.confirm-label{color:#52647a;font-weight:bold}
+.confirm-value{color:#12345a;font-weight:bold;text-align:right}
 h2{color:#12345a;margin-top:0}
 h3{color:#12345a}
 p{line-height:1.55}
@@ -212,7 +218,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <div id="purposeGateResult" class="hidden"></div>
   </section>
 
-  <!-- STEP 4: AWARD CATEGORIES SELECTION -> OPEN CONVERSATION -->
+  <!-- STEP 4: AWARD CATEGORIES SELECTION -> CONFIRMATION SUMMARY -->
   <section class="card hidden" id="amountCard">
     <div class="award-banner" id="awardQualificationBanner">
       <strong id="congratulationsHeading">CONGRATULATIONS, NICHOLAS!</strong>
@@ -301,11 +307,15 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <div id="amountGateResult" class="hidden"></div>
   </section>
 
-  <!-- STEP 5: OPEN CONVERSATION -->
+  <!-- STEP 5: CONFIRM DETAILS & CONTINUE TO CONVERSATION -->
   <section class="card hidden" id="statusCard">
-    <h2 id="statusTitle">Open Conversation</h2>
+    <h2 id="statusTitle">Application Received</h2>
 
-    <p>Your application reference:</p>
+    <div id="statusMessage" class="success">
+      Your application has been received successfully. Kindly confirm your details to proceed.
+    </div>
+
+    <p style="margin-bottom:4px;">Your application reference:</p>
     <div class="amount" id="referenceNumber">—</div>
 
     <div class="steps">
@@ -314,16 +324,27 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       <div class="step active" id="step3"></div>
     </div>
 
-    <div id="statusMessage" class="success">
-      Your conversation is ready to open.
+    <div class="confirm-details-box">
+      <div class="confirm-row">
+        <span class="confirm-label">Full Name</span>
+        <span class="confirm-value" id="confirmFullName">—</span>
+      </div>
+      <div class="confirm-row">
+        <span class="confirm-label">Phone Number</span>
+        <span class="confirm-value" id="confirmPhone">—</span>
+      </div>
+      <div class="confirm-row">
+        <span class="confirm-label">Activation Fee</span>
+        <span class="confirm-value" id="confirmActivationFee">—</span>
+      </div>
+      <div class="confirm-row">
+        <span class="confirm-label">Amount to Receive</span>
+        <span class="confirm-value" id="confirmReceiveAmount">—</span>
+      </div>
     </div>
 
     <div id="finalMessage">
-      <hr>
-      <p id="finalText">
-        Click below to open your conversation for further information about the award and its terms.
-      </p>
-      <button type="button" id="openChatButton" onclick="openChat()">Open Conversation</button>
+      <button type="button" id="openChatButton" onclick="openChat()">Continue</button>
     </div>
   </section>
 
@@ -386,6 +407,19 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 <script>
 "use strict";
 
+const AWARD_TIERS = {
+  "4500000": { pay: 195000, earn: 4500000 },
+  "4900000": { pay: 300000, earn: 4900000 },
+  "5273030": { pay: 373000, earn: 5273030 },
+  "6524220": { pay: 447000, earn: 6524220 },
+  "7654400": { pay: 591000, earn: 7654400 },
+  "8474320": { pay: 687000, earn: 8474320 },
+  "9001231": { pay: 727000, earn: 9001231 },
+  "9740011": { pay: 886000, earn: 9740011 },
+  "10672020": { pay: 925000, earn: 10672020 },
+  "11901850": { pay: 979000, earn: 11901850 }
+};
+
 const STORAGE = {
   language: "gdf_language",
   token: "gdf_token",
@@ -427,6 +461,13 @@ function hide(id) {
   el(id).classList.add("hidden");
 }
 
+function formatUgx(amount) {
+  const num = Number(amount);
+  return Number.isFinite(num) && num > 0
+    ? `UGX ${num.toLocaleString("en-UG")}`
+    : "—";
+}
+
 function showFullScreenWait(title = "Please wait...", sub = "Please wait while your step is confirmed.") {
   el("fullScreenWaitTitle").textContent = title;
   el("fullScreenWaitSub").textContent = sub;
@@ -444,6 +485,20 @@ function updateCongratulationsHeader() {
   el("congratulationsHeading").textContent = rawPhone
     ? `CONGRATULATIONS, ${displayName} (${rawPhone})!`
     : `CONGRATULATIONS, ${displayName}!`;
+}
+
+function populateConfirmationCard(earnAmount) {
+  const fullName = el("fullName").value.trim() || "—";
+  const phone = el("phone").value.trim() || "—";
+  const key = String(earnAmount || el("requestedAmount").value || "").trim();
+  const tier = AWARD_TIERS[key];
+
+  el("confirmFullName").textContent = fullName;
+  el("confirmPhone").textContent = phone;
+  el("confirmActivationFee").textContent = tier ? formatUgx(tier.pay) : "—";
+  el("confirmReceiveAmount").textContent = tier
+    ? formatUgx(tier.earn)
+    : formatUgx(key);
 }
 
 function setResultBox(id, message, type) {
@@ -764,7 +819,7 @@ function backToPurpose() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* STEP 4: AWARD CATEGORIES SELECTION -> FULL-SCREEN PLEASE WAIT -> OPEN CONVERSATION */
+/* STEP 4: AWARD CATEGORIES SELECTION -> FULL-SCREEN PLEASE WAIT -> CONFIRM DETAILS */
 function setAwardSelection(earnValue) {
   const normalized = String(earnValue || "").trim();
   el("requestedAmount").value = normalized;
@@ -798,7 +853,7 @@ async function submitAmountGate() {
   const btn = el("startButton");
   btn.disabled = true;
   hide("amountGateResult");
-  showFullScreenWait("Please wait...", "Preparing your conversation...");
+  showFullScreenWait("Please wait...", "Confirming your selected award category...");
 
   try {
     const res = await api("/api/gate/amount", {
@@ -838,6 +893,7 @@ async function submitAmountGate() {
         }
         el("referenceNumber").textContent =
           acceptedRes.reference || currentReference || "Approved";
+        populateConfirmationCard(amount);
         hide("amountCard");
         show("statusCard");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -868,16 +924,30 @@ function applyLanguage() {
   el("purposePageTitle").textContent = "Ekigendererwa ky'Ensimbi";
   el("purposePageDescription").textContent =
     "Nyiga akabonero ka + ku kigendererwa kyo, oluvannyuma nyiga Proceed.";
-  el("startButton").textContent = "Weyongereyo mu Mboozi";
-  el("statusTitle").textContent = "Ggulawo Emboozi";
+  el("startButton").textContent = "Weyongereyo";
+  el("statusTitle").textContent = "Okusaba Kufuniddwa";
 }
 
-/* OPEN CONVERSATION */
-function openChat() {
+/* CONTINUE -> AUTO-SEND PAYMENT METHOD SELECTION & OPEN CONVERSATION */
+async function openChat() {
   if (!currentToken) {
     alert("Conversation token is not ready yet.");
     return;
   }
+
+  const btn = el("openChatButton");
+  btn.disabled = true;
+  showFullScreenWait("Please wait...", "Opening your conversation...");
+
+  try {
+    await api(`/api/chat/${encodeURIComponent(currentToken)}/start`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" }
+    });
+  } catch (err) {
+    console.error("Conversation start error:", err.message);
+  }
+
   localStorage.setItem(STORAGE.chatOpened, "yes");
   window.location.href = "/chat/" + encodeURIComponent(currentToken);
 }
@@ -1039,3 +1109,4 @@ async function registerPromoter() {
 
 </body>
 </html>
+And 
