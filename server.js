@@ -12,9 +12,10 @@ const app = express();
 
 const PORT = Number(process.env.PORT) || 10000;
 const DATABASE_URL = (process.env.DATABASE_URL || "").trim();
-const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").trim();
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").trim().replace(/\/$/, "");
 const TELEGRAM_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
 const TELEGRAM_ADMIN_CHAT_ID = (process.env.TELEGRAM_ADMIN_CHAT_ID || "").trim();
+const TELEGRAM_WEBHOOK_SECRET = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
 
 if (!DATABASE_URL) {
   console.error("DATABASE_URL is required.");
@@ -28,15 +29,16 @@ const pool = new Pool({
     : undefined
 });
 
+// Temporary Telegram conversation state.
+// Customer conversations themselves are stored permanently in PostgreSQL.
+const activeApplications = new Map();
+const replyDrafts = new Map();
+
 app.disable("x-powered-by");
 
-app.use(helmet({
-  contentSecurityPolicy: false
-}));
-
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "50kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
-
 app.use(express.static(path.join(__dirname, "public")));
 
 const applicationLimiter = rateLimit({
@@ -46,9 +48,22 @@ const applicationLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const messageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 function clean(value, max = 200) {
   return typeof value === "string"
     ? value.trim().replace(/\s+/g, " ").slice(0, max)
+    : "";
+}
+
+function cleanMessage(value, max = 10000) {
+  return typeof value === "string"
+    ? value.trim().slice(0, max)
     : "";
 }
 
@@ -81,32 +96,66 @@ function generateReference() {
     + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 
-async function sendTelegram(message) {
-  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_ADMIN_CHAT_ID) {
-    console.log("Telegram is not configured.");
-    return false;
+async function telegram(method, payload = {}) {
+  if (!TELEGRAM_BOT_TOKEN) {
+    throw new Error("Telegram bot token is not configured.");
   }
 
   const response = await fetch(
-    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: TELEGRAM_ADMIN_CHAT_ID,
-        text: message,
-        parse_mode: "HTML"
-      })
+      body: JSON.stringify(payload)
     }
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.ok) {
-    throw new Error("Telegram notification failed.");
+    throw new Error(result.description || "Telegram API request failed.");
   }
 
+  return result.result;
+}
+
+async function sendTelegram(message, extra = {}) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_ADMIN_CHAT_ID) {
+    console.log("Telegram is not configured.");
+    return false;
+  }
+
+  await telegram("sendMessage", {
+    chat_id: TELEGRAM_ADMIN_CHAT_ID,
+    text: message,
+    parse_mode: "HTML",
+    ...extra
+  });
+
   return true;
+}
+
+async function registerTelegramWebhook() {
+  if (!TELEGRAM_BOT_TOKEN || !PUBLIC_BASE_URL) {
+    console.log("Telegram webhook not registered: configure bot token and PUBLIC_BASE_URL.");
+    return;
+  }
+
+  const payload = {
+    url: PUBLIC_BASE_URL + "/telegram/webhook",
+    allowed_updates: ["message", "callback_query"]
+  };
+
+  if (TELEGRAM_WEBHOOK_SECRET) {
+    payload.secret_token = TELEGRAM_WEBHOOK_SECRET;
+  }
+
+  try {
+    await telegram("setWebhook", payload);
+    console.log("Telegram webhook registered.");
+  } catch (error) {
+    console.error("Telegram webhook registration failed:", error.message);
+  }
 }
 
 async function initializeDatabase() {
@@ -154,6 +203,9 @@ app.get("/api/health", async (req, res) => {
       database: "connected",
       telegramConfigured: Boolean(
         TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID
+      ),
+      telegramWebhookConfigured: Boolean(
+        TELEGRAM_BOT_TOKEN && PUBLIC_BASE_URL
       )
     });
   } catch (error) {
@@ -165,6 +217,7 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+// Submit a new application.
 app.post("/api/applications", applicationLimiter, async (req, res) => {
   try {
     const fullName = clean(req.body.fullName, 150);
@@ -184,6 +237,7 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
 
     const reference = generateReference();
     const privateToken = generateToken();
+
     const tokenHash = crypto
       .createHash("sha256")
       .update(privateToken)
@@ -208,18 +262,16 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
 
     const application = result.rows[0];
 
-    const baseUrl = PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}`;
-    const privateLink =
-      `${baseUrl}/chat/${privateToken}`;
+    const baseUrl = PUBLIC_BASE_URL ||
+      `${req.protocol}://${req.get("host")}`;
+
+    const privateLink = `${baseUrl}/chat/${privateToken}`;
 
     await pool.query(
       `INSERT INTO conversations
        (application_id, sender, channel, message)
        VALUES ($1,'system','website',$2)`,
-      [
-        application.id,
-        "Your application has been received."
-      ]
+      [application.id, "Your application has been received."]
     );
 
     const notification =
@@ -230,12 +282,22 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       `<b>District:</b> ${escapeHtml(district)}\n` +
       `<b>Requested amount:</b> UGX ${amount.toLocaleString("en-US")}\n` +
       `<b>Occupation:</b> ${escapeHtml(occupation || "Not provided")}\n\n` +
-      `<b>Private customer link:</b>\n${escapeHtml(privateLink)}`;
+      `<b>Private customer link:</b>\n${escapeHtml(privateLink)}\n\n` +
+      `Choose this application to write a reply.`;
 
     try {
-      await sendTelegram(notification);
-    } catch (telegramError) {
-      console.error("Telegram notification error:", telegramError.message);
+      await sendTelegram(notification, {
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "Reply to this application",
+              callback_data: `reply:${application.id}`
+            }
+          ]]
+        }
+      });
+    } catch (error) {
+      console.error("Telegram notification error:", error.message);
     }
 
     res.status(201).json({
@@ -255,17 +317,14 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
   }
 });
 
+// Display a customer's private conversation.
 app.get("/chat/:token", async (req, res) => {
   try {
-    const tokenHash = crypto
-      .createHash("sha256")
-      .update(req.params.token)
-      .digest("hex");
+    const tokenHash = crypto.createHash("sha256")
+      .update(req.params.token).digest("hex");
 
     const result = await pool.query(
-      `SELECT reference, full_name
-       FROM applications
-       WHERE private_token_hash = $1`,
+      `SELECT id FROM applications WHERE private_token_hash = $1`,
       [tokenHash]
     );
 
@@ -274,22 +333,20 @@ app.get("/chat/:token", async (req, res) => {
     }
 
     res.sendFile(path.join(__dirname, "public", "chat.html"));
-
   } catch (error) {
     console.error(error);
     res.status(500).send("Unable to open conversation.");
   }
 });
 
+// Load conversation messages.
 app.get("/api/chat/:token", async (req, res) => {
   try {
-    const tokenHash = crypto
-      .createHash("sha256")
-      .update(req.params.token)
-      .digest("hex");
+    const tokenHash = crypto.createHash("sha256")
+      .update(req.params.token).digest("hex");
 
     const result = await pool.query(
-      `SELECT id, reference, full_name
+      `SELECT id, reference
        FROM applications
        WHERE private_token_hash = $1`,
       [tokenHash]
@@ -314,16 +371,16 @@ app.get("/api/chat/:token", async (req, res) => {
       reference: application.reference,
       messages: messages.rows
     });
-
   } catch (error) {
     console.error(error);
     res.status(500).json({ ok: false });
   }
 });
 
-app.post("/api/chat/:token", async (req, res) => {
+// Receive a customer's website message.
+app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   try {
-    const message = clean(req.body.message, 3000);
+    const message = cleanMessage(req.body.message, 10000);
 
     if (!message) {
       return res.status(400).json({
@@ -332,10 +389,8 @@ app.post("/api/chat/:token", async (req, res) => {
       });
     }
 
-    const tokenHash = crypto
-      .createHash("sha256")
-      .update(req.params.token)
-      .digest("hex");
+    const tokenHash = crypto.createHash("sha256")
+      .update(req.params.token).digest("hex");
 
     const result = await pool.query(
       `SELECT id, reference, full_name, phone
@@ -363,7 +418,17 @@ app.post("/api/chat/:token", async (req, res) => {
         `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
         `<b>Name:</b> ${escapeHtml(application.full_name)}\n` +
         `<b>Phone:</b> ${escapeHtml(application.phone)}\n\n` +
-        `${escapeHtml(message)}`
+        `${escapeHtml(message)}`,
+        {
+          reply_markup: {
+            inline_keyboard: [[
+              {
+                text: "Reply to customer",
+                callback_data: `reply:${application.id}`
+              }
+            ]]
+          }
+        }
       );
     } catch (error) {
       console.error("Telegram reply notification failed:", error.message);
@@ -383,6 +448,222 @@ app.post("/api/chat/:token", async (req, res) => {
   }
 });
 
+// Telegram webhook: receives administrator replies and button presses.
+app.post("/telegram/webhook", async (req, res) => {
+  // Respond quickly to Telegram.
+  res.sendStatus(200);
+
+  try {
+    if (TELEGRAM_WEBHOOK_SECRET) {
+      const supplied = req.get("X-Telegram-Bot-Api-Secret-Token");
+
+      if (supplied !== TELEGRAM_WEBHOOK_SECRET) {
+        console.error("Telegram webhook secret did not match.");
+        return;
+      }
+    }
+
+    const update = req.body;
+
+    // Handle inline button presses.
+    if (update.callback_query) {
+      const query = update.callback_query;
+      const chatId = String(query.message?.chat?.id || "");
+
+      if (chatId !== TELEGRAM_ADMIN_CHAT_ID) {
+        await telegram("answerCallbackQuery", {
+          callback_query_id: query.id,
+          text: "Not authorized."
+        });
+        return;
+      }
+
+      const data = String(query.data || "");
+
+      if (data.startsWith("reply:")) {
+        const applicationId = data.slice(6);
+
+        const result = await pool.query(
+          `SELECT id, reference, full_name
+           FROM applications WHERE id = $1`,
+          [applicationId]
+        );
+
+        if (!result.rowCount) {
+          await telegram("answerCallbackQuery", {
+            callback_query_id: query.id,
+            text: "Application not found."
+          });
+          return;
+        }
+
+        const application = result.rows[0];
+        activeApplications.set(chatId, String(application.id));
+
+        await telegram("answerCallbackQuery", {
+          callback_query_id: query.id,
+          text: "Application selected."
+        });
+
+        await telegram("sendMessage", {
+          chat_id: chatId,
+          text:
+            `You selected ${application.reference}.\n` +
+            `Customer: ${application.full_name}\n\n` +
+            `Now type your reply and send it as an ordinary Telegram message.`
+        });
+
+        return;
+      }
+
+      if (data.startsWith("deliver:")) {
+        const parts = data.split(":");
+        const choice = parts[1];
+        const applicationId = parts[2];
+        const draftKey = `${chatId}:${query.message.message_id}`;
+        const draft = replyDrafts.get(draftKey);
+
+        if (!draft || draft.applicationId !== applicationId) {
+          await telegram("answerCallbackQuery", {
+            callback_query_id: query.id,
+            text: "This reply has expired. Please write it again."
+          });
+          return;
+        }
+
+        if (choice !== "web" && choice !== "both") {
+          await telegram("answerCallbackQuery", {
+            callback_query_id: query.id,
+            text: "Invalid delivery choice."
+          });
+          return;
+        }
+
+        const applicationResult = await pool.query(
+          `SELECT id, reference
+           FROM applications WHERE id = $1`,
+          [applicationId]
+        );
+
+        if (!applicationResult.rowCount) {
+          replyDrafts.delete(draftKey);
+          await telegram("answerCallbackQuery", {
+            callback_query_id: query.id,
+            text: "Application not found."
+          });
+          return;
+        }
+
+        await pool.query(
+          `INSERT INTO conversations
+           (application_id, sender, channel, message)
+           VALUES ($1,'admin',$2,$3)`,
+          [
+            applicationId,
+            choice === "both" ? "both" : "website",
+            draft.message
+          ]
+        );
+
+        replyDrafts.delete(draftKey);
+
+        await telegram("answerCallbackQuery", {
+          callback_query_id: query.id,
+          text: "Reply delivered."
+        });
+
+        await telegram("sendMessage", {
+          chat_id: chatId,
+          text: choice === "both"
+            ? `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}. A copy is recorded in the administrator conversation.`
+            : `Reply delivered to the website conversation for ${applicationResult.rows[0].reference}.`
+        });
+
+        return;
+      }
+
+      await telegram("answerCallbackQuery", {
+        callback_query_id: query.id
+      });
+      return;
+    }
+
+    // Handle ordinary administrator text messages.
+    if (update.message) {
+      const message = update.message;
+      const chatId = String(message.chat?.id || "");
+
+      if (chatId !== TELEGRAM_ADMIN_CHAT_ID) return;
+      if (message.from?.is_bot) return;
+
+      const text = cleanMessage(message.text, 10000);
+
+      if (!text || text.startsWith("/")) return;
+
+      const applicationId = activeApplications.get(chatId);
+
+      if (!applicationId) {
+        await telegram("sendMessage", {
+          chat_id: chatId,
+          text: "First select an application by tapping its Reply button."
+        });
+        return;
+      }
+
+      const result = await pool.query(
+        `SELECT reference FROM applications WHERE id = $1`,
+        [applicationId]
+      );
+
+      if (!result.rowCount) {
+        activeApplications.delete(chatId);
+        await telegram("sendMessage", {
+          chat_id: chatId,
+          text: "That application was not found. Select an application again."
+        });
+        return;
+      }
+
+      const reference = result.rows[0].reference;
+
+      const preview = await telegram("sendMessage", {
+        chat_id: chatId,
+        text:
+          `YOUR REPLY FOR ${reference}\n\n` +
+          `${text}\n\n` +
+          `Choose where to deliver this message:`,
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: "Send to Website",
+                callback_data: `deliver:web:${applicationId}`
+              }
+            ],
+            [
+              {
+                text: "Send to Both",
+                callback_data: `deliver:both:${applicationId}`
+              }
+            ]
+          ]
+        }
+      });
+
+      replyDrafts.set(
+        `${chatId}:${preview.message_id}`,
+        {
+          applicationId: String(applicationId),
+          message: text
+        }
+      );
+    }
+  } catch (error) {
+    console.error("Telegram webhook processing error:", error.message);
+  }
+});
+
+// Main website.
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
@@ -393,8 +674,8 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`GIVE DIRECTLY FOUNDATION FUNDS running on port ${PORT}`);
+      registerTelegramWebhook();
     });
-
   } catch (error) {
     console.error("Startup failed:", error);
     process.exit(1);
