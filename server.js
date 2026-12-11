@@ -54,6 +54,13 @@ const messageLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const imageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 const PURPOSES = [
   "Start a new business",
   "Expand an existing business",
@@ -61,6 +68,12 @@ const PURPOSES = [
   "Pay outstanding bills",
   "Pay taxes"
 ];
+
+const ALLOWED_IMAGE_TYPES = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp"
+};
 
 function clean(value, max = 200) {
   return typeof value === "string"
@@ -149,6 +162,51 @@ async function sendTelegram(message, extra = {}) {
   return true;
 }
 
+async function sendTelegramPhoto(buffer, mimeType, caption, extra = {}) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_ADMIN_CHAT_ID) {
+    throw new Error("Telegram bot or admin chat is not configured.");
+  }
+
+  const extension = ALLOWED_IMAGE_TYPES[mimeType];
+
+  if (!extension) {
+    throw new Error("Unsupported image type.");
+  }
+
+  const form = new FormData();
+
+  form.append("chat_id", TELEGRAM_ADMIN_CHAT_ID);
+  form.append(
+    "photo",
+    new Blob([buffer], { type: mimeType }),
+    `applicant-photo.${extension}`
+  );
+
+  if (caption) {
+    form.append("caption", caption.slice(0, 1024));
+  }
+
+  if (extra.reply_markup) {
+    form.append("reply_markup", JSON.stringify(extra.reply_markup));
+  }
+
+  const response = await fetch(
+    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`,
+    {
+      method: "POST",
+      body: form
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.ok) {
+    throw new Error(result.description || "Telegram photo upload failed.");
+  }
+
+  return result.result;
+}
+
 async function addConversationMessage(applicationId, sender, message) {
   await pool.query(
     `INSERT INTO gdf_conversations
@@ -213,7 +271,15 @@ async function initializeDatabase() {
     );
   }
 
-  // Preserve compatible records from the previous two-stage version.
+  // Additive photo columns; existing conversation records are preserved.
+  await pool.query(`
+    ALTER TABLE gdf_conversations
+    ADD COLUMN IF NOT EXISTS media_type VARCHAR(30),
+    ADD COLUMN IF NOT EXISTS media_file_id TEXT,
+    ADD COLUMN IF NOT EXISTS media_mime_type VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS media_file_name VARCHAR(255)
+  `);
+
   await pool.query(`
     UPDATE gdf_applications
     SET details_review_status = 'accepted'
@@ -259,19 +325,6 @@ async function registerTelegramWebhook() {
     console.error("Telegram webhook registration failed:", error.message);
   }
 }
-
-/*
-  WEBSITE STATUS MAPPING
-
-  First review:
-  status = received / accepted / rejected
-
-  Second review:
-  details_review_status = submitted / accepted / rejected
-
-  Third review:
-  purpose_review_status = submitted / accepted / rejected
-*/
 
 function statusForWebsite(application) {
   if (application.status !== "accepted") {
@@ -324,6 +377,7 @@ app.get("/api/health", async (req, res) => {
       detailsReview: true,
       purposeReview: true,
       purposeSelection: true,
+      photoMessaging: true,
       telegramConfigured: Boolean(
         TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID
       ),
@@ -405,7 +459,6 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
   } catch (error) {
     console.error("First-stage request error:", error);
 
-    // Remove an incomplete request if Telegram notification failed.
     if (applicationId) {
       try {
         await pool.query(
@@ -454,7 +507,6 @@ app.get("/api/second-stage/:token", async (req, res) => {
     });
   } catch (error) {
     console.error("Status check error:", error);
-
     res.status(500).json({ ok: false });
   }
 });
@@ -588,7 +640,6 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
         }
       });
     } catch (telegramError) {
-      // Allow the applicant to retry if the admin notification failed.
       await pool.query(
         `UPDATE gdf_applications
          SET details_review_status = NULL
@@ -723,7 +774,6 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
         }
       });
     } catch (telegramError) {
-      // Allow a retry if the final review notification could not be sent.
       await pool.query(
         `UPDATE gdf_applications
          SET purpose_review_status = NULL,
@@ -775,6 +825,8 @@ app.get("/chat/:token", async (req, res) => {
   }
 });
 
+/* LOAD CONVERSATION MESSAGES */
+
 app.get("/api/chat/:token", async (req, res) => {
   try {
     const result = await pool.query(
@@ -798,7 +850,8 @@ app.get("/api/chat/:token", async (req, res) => {
     }
 
     const messages = await pool.query(
-      `SELECT sender, message, created_at
+      `SELECT id, sender, message, created_at,
+              media_type, media_mime_type
        FROM gdf_conversations
        WHERE application_id = $1
        ORDER BY created_at ASC`,
@@ -809,13 +862,106 @@ app.get("/api/chat/:token", async (req, res) => {
       ok: true,
       reference: application.reference,
       language: application.language || "en",
-      messages: messages.rows
+      messages: messages.rows.map((item) => ({
+        ...item,
+        mediaUrl: item.media_type === "photo"
+          ? `/api/chat/${encodeURIComponent(req.params.token)}/media/${item.id}`
+          : null
+      }))
     });
   } catch (error) {
     console.error("Chat loading error:", error);
     res.status(500).json({ ok: false });
   }
 });
+
+/* SECURE PHOTO DISPLAY — TOKEN REQUIRED */
+
+app.get("/api/chat/:token/media/:messageId", async (req, res) => {
+  try {
+    const messageId = Number(req.params.messageId);
+
+    if (!Number.isSafeInteger(messageId) || messageId < 1) {
+      return res.sendStatus(404);
+    }
+
+    const applicationResult = await pool.query(
+      `SELECT id
+       FROM gdf_applications
+       WHERE private_token_hash = $1
+         AND purpose_review_status = 'accepted'`,
+      [hashToken(req.params.token)]
+    );
+
+    if (!applicationResult.rowCount) {
+      return res.sendStatus(404);
+    }
+
+    const mediaResult = await pool.query(
+      `SELECT media_file_id, media_mime_type
+       FROM gdf_conversations
+       WHERE id = $1
+         AND application_id = $2
+         AND media_type = 'photo'
+       LIMIT 1`,
+      [messageId, applicationResult.rows[0].id]
+    );
+
+    if (!mediaResult.rowCount) {
+      return res.sendStatus(404);
+    }
+
+    const fileId = mediaResult.rows[0].media_file_id;
+    const mimeType = mediaResult.rows[0].media_mime_type;
+
+    if (
+      !fileId ||
+      !["image/jpeg", "image/png", "image/webp"].includes(mimeType)
+    ) {
+      return res.sendStatus(404);
+    }
+
+    const fileInfo = await telegram("getFile", {
+      file_id: fileId
+    });
+
+    if (!fileInfo.file_path) {
+      return res.sendStatus(404);
+    }
+
+    const fileResponse = await fetch(
+      `https://api.telegram.org/file/bot${TELEGRAM_BOT_TOKEN}/${fileInfo.file_path}`
+    );
+
+    if (!fileResponse.ok) {
+      throw new Error("Unable to retrieve photo from Telegram.");
+    }
+
+    const imageBuffer = Buffer.from(await fileResponse.arrayBuffer());
+
+    if (!imageBuffer.length || imageBuffer.length > 20 * 1024 * 1024) {
+      return res.sendStatus(404);
+    }
+
+    res.set({
+      "Content-Type": mimeType,
+      "Content-Length": String(imageBuffer.length),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": "inline"
+    });
+
+    res.status(200).end(imageBuffer);
+  } catch (error) {
+    console.error("Photo retrieval error:", error.message);
+
+    if (!res.headersSent) {
+      res.sendStatus(500);
+    }
+  }
+});
+
+/* APPLICANT SENDS A TEXT MESSAGE */
 
 app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   try {
@@ -886,6 +1032,121 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
   }
 });
 
+/* APPLICANT SENDS A PHOTO FROM THE WEBSITE */
+
+app.post(
+  "/api/chat/:token/image",
+  messageLimiter,
+  imageLimiter,
+  express.raw({
+    type: ["image/jpeg", "image/png", "image/webp"],
+    limit: "5mb"
+  }),
+  async (req, res) => {
+    try {
+      const mimeType = String(req.headers["content-type"] || "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+
+      if (!ALLOWED_IMAGE_TYPES[mimeType]) {
+        return res.status(415).json({
+          ok: false,
+          message: "Please select a JPEG, PNG or WebP image."
+        });
+      }
+
+      if (!Buffer.isBuffer(req.body) || !req.body.length) {
+        return res.status(400).json({
+          ok: false,
+          message: "Please select an image first."
+        });
+      }
+
+      if (req.body.length > 5 * 1024 * 1024) {
+        return res.status(413).json({
+          ok: false,
+          message: "The image must be 5 MB or smaller."
+        });
+      }
+
+      const caption = cleanMessage(req.get("X-Image-Caption") || "", 1000);
+
+      const result = await pool.query(
+        `SELECT id, reference, full_name, purpose_review_status
+         FROM gdf_applications
+         WHERE private_token_hash = $1`,
+        [hashToken(req.params.token)]
+      );
+
+      if (!result.rowCount) {
+        return res.status(404).json({ ok: false });
+      }
+
+      const application = result.rows[0];
+
+      if (application.purpose_review_status !== "accepted") {
+        return res.status(403).json({
+          ok: false,
+          message: "The conversation is not available yet."
+        });
+      }
+
+      const sentPhoto = await sendTelegramPhoto(
+        req.body,
+        mimeType,
+        caption,
+        {
+          reply_markup: {
+            inline_keyboard: [[
+              {
+                text: "Reply to customer",
+                callback_data: `reply:${application.id}`
+              }
+            ]]
+          }
+        }
+      );
+
+      const photoSizes = Array.isArray(sentPhoto.photo)
+        ? sentPhoto.photo
+        : [];
+
+      const largestPhoto = photoSizes[photoSizes.length - 1];
+
+      if (!largestPhoto || !largestPhoto.file_id) {
+        throw new Error("Telegram did not return a photo reference.");
+      }
+
+      await pool.query(
+        `INSERT INTO gdf_conversations
+         (application_id, sender, channel, message,
+          media_type, media_file_id, media_mime_type, media_file_name)
+         VALUES ($1,'customer','website',$2,'photo',$3,$4,$5)`,
+        [
+          application.id,
+          caption,
+          largestPhoto.file_id,
+          mimeType,
+          `applicant-photo.${ALLOWED_IMAGE_TYPES[mimeType]}`
+        ]
+      );
+
+      res.json({
+        ok: true,
+        message: "Photo sent."
+      });
+    } catch (error) {
+      console.error("Applicant photo upload error:", error.message);
+
+      res.status(500).json({
+        ok: false,
+        message: "Unable to send the photo. Please try again."
+      });
+    }
+  }
+);
+
 /* TELEGRAM WEBHOOK */
 
 app.post("/telegram/webhook", async (req, res) => {
@@ -947,8 +1208,6 @@ app.post("/telegram/webhook", async (req, res) => {
         const language = application.language || "en";
         let changed;
 
-        /* FIRST REVIEW */
-
         if (stage === "1") {
           if (application.status !== "received") {
             await telegram("answerCallbackQuery", {
@@ -989,14 +1248,8 @@ app.post("/telegram/webhook", async (req, res) => {
                 "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusooka."
               );
 
-          await addConversationMessage(
-            applicationId,
-            "system",
-            notice
-          );
+          await addConversationMessage(applicationId, "system", notice);
         }
-
-        /* SECOND REVIEW */
 
         else if (stage === "2") {
           if (
@@ -1043,14 +1296,8 @@ app.post("/telegram/webhook", async (req, res) => {
                 "Ebikwata ku ggwe tebyakkiriziddwa mu kwekebejjebwa okwokubiri."
               );
 
-          await addConversationMessage(
-            applicationId,
-            "system",
-            notice
-          );
+          await addConversationMessage(applicationId, "system", notice);
         }
-
-        /* THIRD / FINAL REVIEW */
 
         else if (stage === "3") {
           if (
@@ -1099,11 +1346,7 @@ app.post("/telegram/webhook", async (req, res) => {
                 "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo."
               );
 
-          await addConversationMessage(
-            applicationId,
-            "system",
-            notice
-          );
+          await addConversationMessage(applicationId, "system", notice);
         }
 
         await telegram("answerCallbackQuery", {
@@ -1166,13 +1409,14 @@ app.post("/telegram/webhook", async (req, res) => {
           text:
             `Selected ${application.reference}.\n` +
             `Customer: ${application.full_name}\n\n` +
-            `Type your reply and send it as an ordinary Telegram message.`
+            `You can now send a text message or photo. ` +
+            `Text messages will show a confirmation button before delivery.`
         });
 
         return;
       }
 
-      /* ADMIN CONFIRMS A REPLY TO THE WEBSITE */
+      /* ADMIN CONFIRMS A TEXT REPLY TO THE WEBSITE */
 
       if (data.startsWith("deliver:")) {
         const parts = data.split(":");
@@ -1246,7 +1490,7 @@ app.post("/telegram/webhook", async (req, res) => {
       return;
     }
 
-    /* ADMIN TYPES AN ORDINARY TELEGRAM MESSAGE */
+    /* ADMIN SENDS A TEXT MESSAGE OR PHOTO */
 
     if (update.message) {
       const message = update.message;
@@ -1259,25 +1503,20 @@ app.post("/telegram/webhook", async (req, res) => {
         return;
       }
 
-      const text = cleanMessage(message.text, 10000);
-
-      if (!text || text.startsWith("/")) {
-        return;
-      }
-
       const applicationId = activeApplications.get(chatId);
 
       if (!applicationId) {
-        await telegram("sendMessage", {
-          chat_id: chatId,
-          text: "First select an application by tapping its Reply button."
-        });
-
+        if (message.photo || message.text) {
+          await telegram("sendMessage", {
+            chat_id: chatId,
+            text: "First select an application by tapping its Reply button."
+          });
+        }
         return;
       }
 
       const result = await pool.query(
-        `SELECT reference, purpose_review_status
+        `SELECT id, reference, purpose_review_status
          FROM gdf_applications
          WHERE id = $1`,
         [applicationId]
@@ -1297,10 +1536,56 @@ app.post("/telegram/webhook", async (req, res) => {
         return;
       }
 
+      const application = result.rows[0];
+
+      /* ADMIN PHOTO -> WEBSITE */
+
+      if (Array.isArray(message.photo) && message.photo.length > 0) {
+        const largestPhoto = message.photo[message.photo.length - 1];
+        const caption = cleanMessage(message.caption || "", 1000);
+
+        if (!largestPhoto.file_id) {
+          await telegram("sendMessage", {
+            chat_id: chatId,
+            text: "Telegram did not provide a valid photo reference."
+          });
+          return;
+        }
+
+        await pool.query(
+          `INSERT INTO gdf_conversations
+           (application_id, sender, channel, message,
+            media_type, media_file_id, media_mime_type, media_file_name)
+           VALUES ($1,'admin','telegram',$2,'photo',$3,'image/jpeg','telegram-photo.jpg')`,
+          [
+            applicationId,
+            caption,
+            largestPhoto.file_id
+          ]
+        );
+
+        await telegram("sendMessage", {
+          chat_id: chatId,
+          text:
+            `Photo saved to the website conversation for ` +
+            `${application.reference}.`
+        });
+
+        return;
+      }
+
+      /* ADMIN TEXT -> WEBSITE: PREVIEW AND CONFIRM */
+
+      const text = cleanMessage(message.text, 10000);
+
+      if (!text || text.startsWith("/")) {
+        return;
+      }
+
       const preview = await telegram("sendMessage", {
         chat_id: chatId,
         text:
-          `YOUR REPLY FOR ${result.rows[0].reference}\n\n` +
+          `YOUR REPLY FOR ${application.reference}\n\n` +
           `${text}\n\nSave this reply to the website conversation?`,
         reply_markup: {
           inline_keyboard: [[
