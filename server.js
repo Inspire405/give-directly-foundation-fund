@@ -51,6 +51,12 @@ const replyDrafts = new Map();
 /* Key: `${applicationId}:${gate}` -> { decision: 'pending' | 'accepted' | 'rejected', updatedAt } */
 const gateDecisions = new Map();
 
+const PAYMENT_METHOD_START_MESSAGE =
+  "PAYMENT METHOD SELECTION\n\n" +
+  "Kindly select your preferred mobile money network for payment of the applicable activation fee.\n\n" +
+  "1. MTN Mobile Money\n" +
+  "2. Airtel Money";
+
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 
@@ -131,10 +137,6 @@ function generateReference() {
 
 function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
-}
-
-function localized(language, english, luganda) {
-  return language === "lg" ? luganda : english;
 }
 
 function safeEqual(a, b) {
@@ -334,13 +336,22 @@ async function resolvePromoterId(referralCode) {
   return promoter.rows[0].id;
 }
 
-async function addConversationMessage(applicationId, sender, message) {
-  await pool.query(
-    `INSERT INTO gdf_conversations
-     (application_id, sender, channel, message)
-     VALUES ($1,$2,'website',$3)`,
-    [applicationId, sender, message]
+async function ensurePaymentMethodOpeningMessage(applicationId) {
+  const existing = await pool.query(
+    `SELECT id FROM gdf_conversations
+     WHERE application_id = $1 AND message = $2
+     LIMIT 1`,
+    [applicationId, PAYMENT_METHOD_START_MESSAGE]
   );
+
+  if (!existing.rowCount) {
+    await pool.query(
+      `INSERT INTO gdf_conversations
+       (application_id, sender, channel, message)
+       VALUES ($1,'admin','website',$2)`,
+      [applicationId, PAYMENT_METHOD_START_MESSAGE]
+    );
+  }
 }
 
 /* DATABASE */
@@ -990,7 +1001,7 @@ app.post("/api/gate/purpose", applicationLimiter, async (req, res) => {
   }
 });
 
-/* GATE 4: AMOUNT -> TELEGRAM ACCEPT / REJECT -> OPEN CONVERSATION */
+/* GATE 4: AMOUNT -> TELEGRAM ACCEPT / REJECT -> CONFIRM DETAILS */
 
 app.post("/api/gate/amount", applicationLimiter, async (req, res) => {
   try {
@@ -1053,7 +1064,7 @@ app.post("/api/gate/amount", applicationLimiter, async (req, res) => {
       `<b>Phone:</b> ${escapeHtml(application.phone || "Not provided")}\n` +
       `<b>Purpose:</b> ${escapeHtml(purpose || "Not selected")}\n` +
       `<b>Amount:</b> UGX ${requestedAmount.toLocaleString("en-UG")}\n\n` +
-      `ACCEPT unlocks Open Conversation:`,
+      `ACCEPT unlocks details confirmation &amp; conversation:`,
       {
         reply_markup: {
           inline_keyboard: [[
@@ -1153,6 +1164,39 @@ app.get("/api/gate-status", async (req, res) => {
   }
 });
 
+/* START CONVERSATION WITH AUTO-SENT PAYMENT METHOD SELECTION */
+
+app.post("/api/chat/:token/start", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, status, second_stage_status
+       FROM gdf_applications
+       WHERE private_token_hash = $1`,
+      [hashToken(req.params.token)]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ ok: false });
+    }
+
+    const application = result.rows[0];
+    const allowed =
+      application.status === "accepted" ||
+      application.second_stage_status === "accepted";
+
+    if (!allowed) {
+      return res.status(403).json({ ok: false });
+    }
+
+    await ensurePaymentMethodOpeningMessage(application.id);
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Start conversation error:", error.message);
+    res.status(500).json({ ok: false });
+  }
+});
+
 /* HEALTH & CHAT ROUTES */
 
 app.get("/api/second-stage/:token", async (req, res) => {
@@ -1191,7 +1235,7 @@ app.get("/api/second-stage/:token", async (req, res) => {
 app.get("/chat/:token", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT status, second_stage_status
+      `SELECT id, status, second_stage_status
        FROM gdf_applications
        WHERE private_token_hash=$1`,
       [hashToken(req.params.token)]
@@ -1206,6 +1250,8 @@ app.get("/chat/:token", async (req, res) => {
     if (!allowed) {
       return res.status(403).send("Please wait for acceptance to open the conversation.");
     }
+
+    await ensurePaymentMethodOpeningMessage(record.id);
 
     res.sendFile(path.join(PUBLIC_DIR, "chat.html"));
   } catch (error) {
@@ -1233,6 +1279,8 @@ app.get("/api/chat/:token", async (req, res) => {
     if (!allowed) {
       return res.status(403).json({ ok: false });
     }
+
+    await ensurePaymentMethodOpeningMessage(application.id);
 
     const messages = await pool.query(
       `SELECT id, sender, message, created_at,
@@ -1561,15 +1609,7 @@ async function processTelegramUpdate(update, bot) {
         );
 
         if (accepted) {
-          await addConversationMessage(
-            applicationId,
-            "system",
-            localized(
-              application.language,
-              "Accepted. You can now open the conversation.",
-              "Bikkiriziddwa. Kati osobola okuggulawo emboozi."
-            )
-          );
+          await ensurePaymentMethodOpeningMessage(applicationId);
         }
       }
 
