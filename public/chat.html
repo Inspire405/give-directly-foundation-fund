@@ -85,6 +85,17 @@ header p{margin:7px 0 0;font-size:13px}
   color:#718096;
   margin-top:7px;
 }
+.chatImage{
+  display:block;
+  max-width:100%;
+  max-height:350px;
+  width:auto;
+  height:auto;
+  margin-top:8px;
+  border-radius:8px;
+  object-fit:contain;
+  background:#e2e8f0;
+}
 .empty{
   text-align:center;
   color:#718096;
@@ -108,11 +119,9 @@ textarea{
 }
 textarea:focus{border-color:#2563eb}
 button{
-  width:100%;
   border:0;
   border-radius:8px;
   padding:13px;
-  margin-top:10px;
   background:#12345a;
   color:white;
   font-size:15px;
@@ -120,6 +129,35 @@ button{
   cursor:pointer;
 }
 button:disabled{opacity:.6;cursor:not-allowed}
+#sendButton{
+  width:100%;
+  margin-top:10px;
+}
+.attachButton{
+  width:100%;
+  margin-top:10px;
+  background:#e8eef6;
+  color:#12345a;
+  border:1px solid #cbd5e1;
+}
+#imageInput{display:none}
+#selectedFile{
+  display:none;
+  padding:9px;
+  margin-top:8px;
+  border-radius:7px;
+  background:#edf4ff;
+  color:#24476e;
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+#removeImage{
+  display:none;
+  width:100%;
+  margin-top:6px;
+  background:#fce8e8;
+  color:#991b1b;
+}
 .notice{
   padding:12px;
   margin-top:12px;
@@ -182,20 +220,43 @@ footer{
 
     <div class="composer">
       <form id="messageForm">
+
         <textarea
           id="messageInput"
           maxlength="3000"
           placeholder="Type your message here..."
-          required
         ></textarea>
 
-        <button type="submit" id="sendButton">SEND MESSAGE</button>
+        <input
+          type="file"
+          id="imageInput"
+          accept="image/jpeg,image/png,image/webp"
+        >
+
+        <button type="button" class="attachButton" id="attachButton">
+          ATTACH PHOTO
+        </button>
+
+        <div id="selectedFile"></div>
+
+        <button type="button" id="removeImage">
+          REMOVE PHOTO
+        </button>
+
+        <button type="submit" id="sendButton">
+          SEND MESSAGE
+        </button>
+
         <div id="status"></div>
       </form>
 
       <div class="notice" id="privacyNotice">
         Do not send passwords, mobile money PINs, verification codes (OTPs), or payment details.
         Only share information necessary for your conversation.
+      </div>
+
+      <div class="notice">
+        Supported images: JPEG, PNG and WebP. Maximum image size: 5 MB.
       </div>
     </div>
 
@@ -215,42 +276,56 @@ const translations = {
   en: {
     headerSubtitle: "Applicant conversation",
     chatTitle: "Your Conversation",
-    chatDescription: "You can send a message to the programme administrator here.",
+    chatDescription: "You can send a message or photo to the programme administrator here.",
     loading: "Loading conversation...",
     empty: "No messages yet. You can send your first message below.",
     placeholder: "Type your message here...",
     send: "SEND MESSAGE",
     sending: "SENDING...",
     sent: "Message sent.",
+    photoSent: "Photo sent.",
     applicant: "You",
     admin: "Administrator",
     system: "System",
     privacy: "Do not send passwords, mobile money PINs, verification codes (OTPs), or payment details. Only share information necessary for your conversation.",
     loadError: "Unable to load the conversation. Please refresh the page and try again.",
     sendError: "Your message could not be sent. Please try again.",
-    emptyMessage: "Please type a message first.",
+    emptyMessage: "Please type a message or attach a photo first.",
     connection: "Connection problem. Trying again...",
-    connected: "Conversation connected."
+    connected: "Conversation connected.",
+    attach: "ATTACH PHOTO",
+    remove: "REMOVE PHOTO",
+    noFile: "No photo selected.",
+    fileTooLarge: "The photo must be 5 MB or smaller.",
+    invalidFile: "Please select a JPEG, PNG or WebP image.",
+    uploading: "Uploading photo..."
   },
   lg: {
     headerSubtitle: "Embooza y'omuntu eyeewandiisa",
     chatTitle: "Embooza Yo",
-    chatDescription: "Osobola okuweereza obubaka eri omuddukanya w'enteekateeka wano.",
+    chatDescription: "Osobola okuweereza obubaka oba ekifaananyi eri omuddukanya w'enteekateeka wano.",
     loading: "Tufunayo embooza yo...",
     empty: "Tewali bubaka bukyali. Osobola okuweereza obubaka bwo wansi.",
     placeholder: "Wandiika obubaka bwo wano...",
     send: "WEEZA OBUBAKA",
     sending: "TUWEEZA...",
     sent: "Obubaka bwo buweereddwa.",
+    photoSent: "Ekifaananyi kiweereddwa.",
     applicant: "Ggwe",
     admin: "Omuddukanya",
     system: "Enteekateeka",
     privacy: "Towereza password, PIN ya mobile money, OTP, oba ebikwata ku kusasula. Waayo amawulire ageetaagisa mu mbooza yo yokka.",
     loadError: "Tetusobodde kufuna mbooza yo. Ddamu okuggulawo omuko ogezeeko nate.",
     sendError: "Obubaka bwo tebusobodde kuweerezebwa. Ddamu ogezeeko.",
-    emptyMessage: "Sooka owandiike obubaka.",
+    emptyMessage: "Sooka owandiike obubaka oba oteekeko ekifaananyi.",
     connection: "Waliwo ekizibu ku mukutu. Tugezaako nate...",
-    connected: "Embooza eyungiddwa."
+    connected: "Embooza eyungiddwa.",
+    attach: "TEEKAKO EKIFAANANYI",
+    remove: "JJAAMU EKIFAANANYI",
+    noFile: "Tewali kifaananyi kirondeddwa.",
+    fileTooLarge: "Ekifaananyi kirina okuba nga tekisinga 5 MB.",
+    invalidFile: "Londa ekifaananyi kya JPEG, PNG oba WebP.",
+    uploading: "Ekifaananyi kiweerezebwa..."
   }
 };
 
@@ -263,12 +338,17 @@ const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
 const statusBox = document.getElementById("status");
 const errorBox = document.getElementById("error");
+const imageInput = document.getElementById("imageInput");
+const attachButton = document.getElementById("attachButton");
+const removeImageButton = document.getElementById("removeImage");
+const selectedFileBox = document.getElementById("selectedFile");
 
 let language = "en";
 let translationsInUse = translations.en;
 let polling = false;
 let sending = false;
 let lastMessageSignature = "";
+let selectedImage = null;
 
 function t(key) {
   return translationsInUse[key] || translations.en[key] || key;
@@ -281,8 +361,11 @@ function applyLanguage() {
   document.getElementById("chatTitle").textContent = t("chatTitle");
   document.getElementById("chatDescription").textContent = t("chatDescription");
   document.getElementById("privacyNotice").textContent = t("privacy");
+
   messageInput.placeholder = t("placeholder");
   sendButton.textContent = t("send");
+  attachButton.textContent = t("attach");
+  removeImageButton.textContent = t("remove");
 }
 
 function showError(message) {
@@ -329,13 +412,10 @@ function formatTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
-  return date.toLocaleString(
-    language === "lg" ? "en-GB" : "en-GB",
-    {
-      dateStyle: "medium",
-      timeStyle: "short"
-    }
-  );
+  return date.toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
 }
 
 function renderMessages(items) {
@@ -370,11 +450,25 @@ function renderMessages(items) {
       senderLabel.textContent = t("applicant");
     }
 
-    const body = document.createElement("div");
-    body.textContent = messageText;
-
     bubble.appendChild(senderLabel);
-    bubble.appendChild(body);
+
+    if (messageText) {
+      const body = document.createElement("div");
+      body.textContent = messageText;
+      bubble.appendChild(body);
+    }
+
+    if (item.mediaUrl) {
+      const photo = document.createElement("img");
+      photo.className = "chatImage";
+      photo.src = item.mediaUrl;
+      photo.alt = "Conversation photo";
+      photo.loading = "lazy";
+      photo.onerror = function() {
+        photo.alt = "Photo could not be loaded.";
+      };
+      bubble.appendChild(photo);
+    }
 
     const timestamp = formatTime(getTimestamp(item));
 
@@ -444,6 +538,61 @@ async function loadConversation() {
   }
 }
 
+function clearSelectedImage() {
+  selectedImage = null;
+  imageInput.value = "";
+  selectedFileBox.textContent = "";
+  selectedFileBox.style.display = "none";
+  removeImageButton.style.display = "none";
+}
+
+attachButton.addEventListener("click", function() {
+  imageInput.click();
+});
+
+imageInput.addEventListener("change", function() {
+  clearError();
+
+  const file = imageInput.files && imageInput.files[0];
+
+  if (!file) {
+    clearSelectedImage();
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    clearSelectedImage();
+    showError(t("invalidFile"));
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    clearSelectedImage();
+    showError(t("fileTooLarge"));
+    return;
+  }
+
+  selectedImage = file;
+
+  selectedFileBox.textContent =
+    "Selected: " + file.name +
+    " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
+
+  selectedFileBox.style.display = "block";
+  removeImageButton.style.display = "block";
+});
+
+removeImageButton.addEventListener("click", function() {
+  clearSelectedImage();
+  statusBox.textContent = "";
+});
+
 messageForm.addEventListener("submit", async function(event) {
   event.preventDefault();
 
@@ -451,7 +600,7 @@ messageForm.addEventListener("submit", async function(event) {
 
   const message = messageInput.value.trim();
 
-  if (!message) {
+  if (!message && !selectedImage) {
     statusBox.textContent = t("emptyMessage");
     return;
   }
@@ -463,22 +612,48 @@ messageForm.addEventListener("submit", async function(event) {
 
   sending = true;
   sendButton.disabled = true;
+  attachButton.disabled = true;
+  removeImageButton.disabled = true;
   sendButton.textContent = t("sending");
   statusBox.textContent = "";
   clearError();
 
   try {
-    const response = await fetch(
-      "/api/chat/" + encodeURIComponent(token),
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({ message })
+    let response;
+
+    if (selectedImage) {
+      if (message.length > 1000) {
+        throw new Error("Photo captions must be 1,000 characters or fewer.");
       }
-    );
+
+      statusBox.textContent = t("uploading");
+
+      response = await fetch(
+        "/api/chat/" + encodeURIComponent(token) + "/image",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": selectedImage.type,
+            "X-Image-Caption": message,
+            "Accept": "application/json"
+          },
+          body: selectedImage
+        }
+      );
+
+    } else {
+      response = await fetch(
+        "/api/chat/" + encodeURIComponent(token),
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({ message })
+        }
+      );
+    }
 
     const data = await response.json().catch(() => ({}));
 
@@ -487,8 +662,15 @@ messageForm.addEventListener("submit", async function(event) {
     }
 
     messageInput.value = "";
-    statusBox.textContent = t("sent");
 
+    if (selectedImage) {
+      clearSelectedImage();
+      statusBox.textContent = t("photoSent");
+    } else {
+      statusBox.textContent = t("sent");
+    }
+
+    lastMessageSignature = "";
     await loadConversation();
 
   } catch (error) {
@@ -496,6 +678,8 @@ messageForm.addEventListener("submit", async function(event) {
   } finally {
     sending = false;
     sendButton.disabled = false;
+    attachButton.disabled = false;
+    removeImageButton.disabled = false;
     sendButton.textContent = t("send");
   }
 });
