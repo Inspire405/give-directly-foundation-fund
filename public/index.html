@@ -47,8 +47,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
 <div class="container">
 
-  <!-- LANGUAGE SELECTION -->
-
   <section class="card" id="languageCard">
     <h2>Select Language / Londa Olulimi</h2>
     <label for="language">Language</label>
@@ -58,8 +56,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </select>
     <button onclick="continueLanguage()">Continue</button>
   </section>
-
-  <!-- FIRST WELCOME PAGE -->
 
   <section class="card hidden" id="welcomeCard">
     <h2 id="welcomeTitle">Welcome</h2>
@@ -84,8 +80,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       Continue to Amount Selection
     </button>
   </section>
-
-  <!-- SEPARATE AMOUNT SELECTION PAGE -->
 
   <section class="card hidden" id="amountCard">
     <h2 id="amountPageTitle">Select Amount</h2>
@@ -124,8 +118,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       Submit Selected Amount
     </button>
   </section>
-
-  <!-- APPLICATION STATUS -->
 
   <section class="card hidden" id="statusCard">
     <h2 id="statusTitle">Application Status</h2>
@@ -200,8 +192,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </div>
   </section>
 
-  <!-- PROMOTER REGISTRATION -->
-
   <section class="card hidden" id="promoterCard">
     <h2>Promoter Registration</h2>
 
@@ -231,8 +221,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
     <div id="promoterResult"></div>
   </section>
-
-  <!-- ADMIN PANEL -->
 
   <section class="card hidden" id="adminCard">
     <h2>Administrator Panel</h2>
@@ -282,7 +270,11 @@ let pollingTimer = null;
 /* URL INFORMATION */
 
 const currentUrl = new URL(window.location.href);
-const returnToAmount = currentUrl.searchParams.get("gdfback") === "1";
+const returnToStart = currentUrl.searchParams.get("startover") === "1";
+
+/* When returning from chat, begin a fresh application flow.
+   The previous application remains saved in the database. */
+let startingNewApplication = returnToStart;
 
 const urlReferral = currentUrl.searchParams.get("ref");
 
@@ -349,7 +341,7 @@ function continueLanguage() {
   applyLanguage();
   hide("languageCard");
 
-  if (currentToken) {
+  if (currentToken && !startingNewApplication) {
     show("statusCard");
     el("referenceNumber").textContent = currentReference || "Application";
     checkStatus();
@@ -376,7 +368,7 @@ function continueToAmount() {
   }
 }
 
-/* AMOUNT PAGE BACK TO FIRST WELCOME PAGE */
+/* AMOUNT PAGE BACK TO WELCOME PAGE */
 
 function backToWelcome() {
   hide("amountCard");
@@ -445,6 +437,9 @@ async function startApplication() {
 
     localStorage.setItem(STORAGE.token, currentToken);
     localStorage.setItem(STORAGE.reference, currentReference);
+
+    /* The new application is now active. */
+    startingNewApplication = false;
 
     hide("amountCard");
     show("statusCard");
@@ -843,24 +838,14 @@ async function registerPromoter() {
     return;
   }
 
-  /*
-    IMPORTANT:
-    When returning from chat, show amount selection directly.
-    This takes priority over the saved application token.
-  */
-
-  if (returnToAmount) {
-    hide("languageCard");
+  /* Returning from conversation: always begin at language selection. */
+  if (returnToStart) {
     hide("welcomeCard");
+    hide("amountCard");
     hide("statusCard");
-    show("amountCard");
-
-    const savedAmount = localStorage.getItem(STORAGE.amount);
-    if (savedAmount) {
-      el("requestedAmount").value = savedAmount;
-    }
-
-    applyLanguage();
+    hide("promoterCard");
+    hide("adminCard");
+    show("languageCard");
     return;
   }
 
