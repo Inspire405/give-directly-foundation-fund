@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12345a">
+  <title>GIVE DIRECTLY FOUNDATION FUNDS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f2f5f9;
+      color: #243247;
+    }
+    header {
+      background: #12345a;
+      color: white;
+      padding: 25px 16px;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 23px; }
+    header p { margin-bottom: 0; }
+    main {
+      max-width: 520px;
+      margin: 25px auto;
+      padding: 22px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 15px #00000012;
+    }
+    h2 { color: #12345a; }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    input, select {
+      width: 100%;
+      padding: 13px;
+      margin-top: 7px;
+      border: 1px solid #ccd5df;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 22px;
+      border: 0;
+      border-radius: 7px;
+      background: #12345a;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    button:disabled { opacity: .6; }
+    #message {
+      margin-top: 18px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    #message a { color: #075db5; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #667;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>GIVE DIRECTLY FOUNDATION FUNDS</h1>
+  <p>Uganda Application Portal</p>
+</header>
+
+<main>
+  <h2>Application Form</h2>
+  <p>Enter your details carefully. Submitting an application does not guarantee funding.</p>
+
+  <form id="applicationForm">
+    <label for="fullName">Full name</label>
+    <input id="fullName" name="fullName" required maxlength="100">
+
+    <label for="phone">Uganda phone number</label>
+    <input id="phone" name="phone" type="tel"
+      placeholder="+256..." required maxlength="20">
+
+    <label for="district">District</label>
+    <input id="district" name="district" required maxlength="100">
+
+    <label for="amount">Amount requested (UGX)</label>
+    <input id="amount" name="amount" type="number"
+      min="1" max="100000000" required>
+
+    <label for="occupation">Occupation</label>
+    <input id="occupation" name="occupation" required maxlength="100">
+
+    <button id="submitButton" type="submit">Submit Application</button>
+  </form>
+
+  <div id="message" role="status"></div>
+</main>
+
+<footer>
+  GIVE DIRECTLY FOUNDATION FUNDS
+</footer>
+
+<script>
+const form = document.getElementById("applicationForm");
+const message = document.getElementById("message");
+const button = document.getElementById("submitButton");
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  message.textContent = "";
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  const data = {
+    fullName: form.fullName.value.trim(),
+    phone: form.phone.value.trim(),
+    district: form.district.value.trim(),
+    amount: form.amount.value,
+    occupation: form.occupation.value.trim()
+  };
+
+  try {
+    const response = await fetch("/api/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Application could not be submitted.");
+    }
+
+    const chatUrl = result.chatUrl || result.privateUrl;
+
+    message.textContent = "";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Application submitted successfully.";
+    message.appendChild(heading);
+
+    if (result.reference) {
+      const ref = document.createElement("p");
+      ref.textContent = "Application reference: " + result.reference;
+      message.appendChild(ref);
+    }
+
+    if (chatUrl) {
+      const instruction = document.createElement("p");
+      instruction.textContent =
+        "Save your private conversation link so you can communicate about your application:";
+
+      const link = document.createElement("a");
+      link.href = chatUrl;
+      link.textContent = "Open your private conversation";
+      link.target = "_blank";
+      link.rel = "noopener";
+
+      message.appendChild(instruction);
+      message.appendChild(link);
+      form.reset();
+    } else {
+      const note = document.createElement("p");
+      note.textContent =
+        "Your application was received. Please contact the administrator if you need your conversation link.";
+      message.appendChild(note);
+    }
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit Application";
+  }
+});
+</script>
+
+</body>
+</html>
