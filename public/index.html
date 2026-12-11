@@ -100,6 +100,39 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </button>
   </section>
 
+  <section class="card hidden" id="detailsCard">
+    <h2 id="detailsPageTitle">Applicant Details</h2>
+    <p id="detailsPageDescription">
+      Enter your applicant details, then continue to amount selection.
+    </p>
+
+    <label for="fullName">Full name</label>
+    <input id="fullName" maxlength="150" placeholder="Enter your full name">
+
+    <label for="phone">Ugandan phone number</label>
+    <input id="phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
+
+    <label for="age">Age</label>
+    <input id="age" type="number" min="18" max="120" placeholder="Your age">
+
+    <label for="email">Email address (optional)</label>
+    <input id="email" type="email" maxlength="200" placeholder="Email address">
+
+    <label for="currentJob">Current occupation</label>
+    <input id="currentJob" maxlength="150" placeholder="Your occupation">
+
+    <label for="location">Current location</label>
+    <input id="location" maxlength="150" placeholder="District or town">
+
+    <button class="secondary" type="button" onclick="backToLanguage()">
+      ← BACK TO LANGUAGE
+    </button>
+
+    <button type="button" id="detailsContinueButton" onclick="continueFromDetails()">
+      Continue to Amount Selection
+    </button>
+  </section>
+
   <section class="card hidden" id="welcomeCard">
     <h2 id="welcomeTitle">Welcome</h2>
 
@@ -153,8 +186,8 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       conversation, a new application will be submitted.
     </div>
 
-    <button class="secondary" type="button" onclick="backToWelcome()">
-      ← BACK TO WELCOME PAGE
+    <button class="secondary" type="button" onclick="backToDetails()">
+      ← BACK TO APPLICANT DETAILS
     </button>
 
     <button id="startButton" onclick="startApplication()">
@@ -180,28 +213,31 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
     <div id="detailsForm" class="hidden">
       <hr>
-      <h3>Personal Details</h3>
+      <h3 id="detailsSectionTitle">Applicant Details</h3>
+      <p class="small" id="detailsSectionHint">
+        Your initial request has been accepted in Telegram. Confirm or complete your applicant details below to continue.
+      </p>
 
-      <label for="fullName">Full name</label>
-      <input id="fullName" maxlength="150" placeholder="Enter your full name">
+      <label for="stage2FullName">Full name</label>
+      <input id="stage2FullName" maxlength="150" placeholder="Enter your full name">
 
-      <label for="phone">Ugandan phone number</label>
-      <input id="phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
+      <label for="stage2Phone">Ugandan phone number</label>
+      <input id="stage2Phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
 
-      <label for="age">Age</label>
-      <input id="age" type="number" min="18" max="120" placeholder="Your age">
+      <label for="stage2Age">Age</label>
+      <input id="stage2Age" type="number" min="18" max="120" placeholder="Your age">
 
-      <label for="email">Email address (optional)</label>
-      <input id="email" type="email" maxlength="200" placeholder="Email address">
+      <label for="stage2Email">Email address (optional)</label>
+      <input id="stage2Email" type="email" maxlength="200" placeholder="Email address">
 
-      <label for="currentJob">Current occupation</label>
-      <input id="currentJob" maxlength="150" placeholder="Your occupation">
+      <label for="stage2CurrentJob">Current occupation</label>
+      <input id="stage2CurrentJob" maxlength="150" placeholder="Your occupation">
 
-      <label for="location">Current location</label>
-      <input id="location" maxlength="150" placeholder="District or town">
+      <label for="stage2Location">Current location</label>
+      <input id="stage2Location" maxlength="150" placeholder="District or town">
 
       <button id="detailsButton" onclick="submitDetails()">
-        Submit Personal Details
+        Submit Applicant Details
       </button>
     </div>
 
@@ -396,28 +432,32 @@ function continueLanguage() {
     return;
   }
 
-  show("welcomeCard");
+  show("detailsCard");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* FIRST WELCOME PAGE TO AMOUNT PAGE */
+function backToLanguage() {
+  hide("detailsCard");
+  show("languageCard");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-function continueToAmount() {
-  hide("welcomeCard");
+function continueFromDetails() {
+  hide("detailsCard");
   show("amountCard");
 
   const savedAmount = localStorage.getItem(STORAGE.amount);
   if (savedAmount && !el("requestedAmount").value) {
     el("requestedAmount").value = savedAmount;
   }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* AMOUNT PAGE BACK TO WELCOME PAGE */
-
-function backToWelcome() {
+function backToDetails() {
   hide("amountCard");
-  show("welcomeCard");
-
-  window.scrollTo({top:0,behavior:"smooth"});
+  show("detailsCard");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* LANGUAGE TEXT */
@@ -426,6 +466,14 @@ function applyLanguage() {
   if (currentLanguage !== "lg") return;
 
   document.documentElement.lang = "lg";
+
+  el("detailsPageTitle").textContent = "Ebikwata ku Musabi";
+
+  el("detailsPageDescription").textContent =
+    "Wandika ebikwata ku ggwe, oluvannyuma weyongereyo ku kulonda omuwendo.";
+
+  el("detailsContinueButton").textContent =
+    "Weyongereyo ku kulonda omuwendo";
 
   el("welcomeTitle").textContent = "Tukusanyuse";
 
@@ -558,14 +606,21 @@ async function checkStatus() {
 
     if (details === "rejected") {
       setMessage("statusMessage",
-        "Your personal details were not accepted at the second review stage.",
+        "Your applicant details were not accepted at the second review stage.",
         "error");
       return;
     }
 
     if (!details || details === "not_submitted") {
+      if (!el("stage2FullName").value) el("stage2FullName").value = el("fullName").value;
+      if (!el("stage2Phone").value) el("stage2Phone").value = el("phone").value;
+      if (!el("stage2Age").value) el("stage2Age").value = el("age").value;
+      if (!el("stage2Email").value) el("stage2Email").value = el("email").value;
+      if (!el("stage2CurrentJob").value) el("stage2CurrentJob").value = el("currentJob").value;
+      if (!el("stage2Location").value) el("stage2Location").value = el("location").value;
+
       setMessage("statusMessage",
-        "Your initial request has passed the first review. Please complete your personal details.",
+        "Accepted in Telegram. Please review and submit your applicant details.",
         "success");
       show("detailsForm");
       return;
@@ -573,14 +628,14 @@ async function checkStatus() {
 
     if (details === "submitted") {
       setMessage("statusMessage",
-        "Your personal details are awaiting the second review.",
+        "Your applicant details are awaiting the second review.",
         "status");
       return;
     }
 
     if (details === "accepted" && (!purpose || purpose === "not_submitted")) {
       setMessage("statusMessage",
-        "Your personal details have been accepted. Please select your purpose.",
+        "Your applicant details have been accepted. Please select your purpose.",
         "success");
       show("purposeForm");
       return;
@@ -622,18 +677,18 @@ function startPolling() {
   pollingTimer = setInterval(checkStatus, 5000);
 }
 
-/* PERSONAL DETAILS */
+/* APPLICANT DETAILS */
 
 async function submitDetails() {
   const button = el("detailsButton");
 
   const data = {
-    fullName: el("fullName").value.trim(),
-    phone: el("phone").value.trim(),
-    age: Number(el("age").value),
-    email: el("email").value.trim(),
-    currentJob: el("currentJob").value.trim(),
-    location: el("location").value.trim()
+    fullName: el("stage2FullName").value.trim(),
+    phone: el("stage2Phone").value.trim(),
+    age: Number(el("stage2Age").value),
+    email: el("stage2Email").value.trim(),
+    currentJob: el("stage2CurrentJob").value.trim(),
+    location: el("stage2Location").value.trim()
   };
 
   if (
@@ -644,7 +699,7 @@ async function submitDetails() {
     !data.currentJob ||
     !data.location
   ) {
-    alert("Please complete all required personal details. Applicants must be at least 18.");
+    alert("Please complete all required applicant details. Applicants must be at least 18.");
     return;
   }
 
@@ -661,7 +716,7 @@ async function submitDetails() {
     hide("detailsForm");
 
     setMessage("statusMessage",
-      "Your personal details have been submitted and are awaiting review.",
+      "Your applicant details have been submitted and are awaiting review.",
       "success");
 
     checkStatus();
@@ -670,7 +725,7 @@ async function submitDetails() {
     alert(error.message);
   } finally {
     button.disabled = false;
-    button.textContent = "Submit Personal Details";
+    button.textContent = "Submit Applicant Details";
   }
 }
 
@@ -883,6 +938,7 @@ async function registerPromoter() {
 
   /* Returning from conversation: always begin at language selection. */
   if (returnToStart) {
+    hide("detailsCard");
     hide("welcomeCard");
     hide("amountCard");
     hide("statusCard");
