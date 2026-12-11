@@ -1937,7 +1937,13 @@ async function processTelegramUpdate(update, bot) {
          (application_id, sender, channel, message,
           media_type, media_file_id, media_mime_type, media_file_name)
          VALUES ($1,'admin','telegram',$2,'photo',$3,$4,$5)`,
-        [applicationId, caption, photo.file_id]
+        [
+          applicationId,
+          caption,
+          photo.file_id,
+          "image/jpeg",
+          "telegram-photo.jpg"
+        ]
       );
 
       await botRequest(bot.token, "sendMessage", {
