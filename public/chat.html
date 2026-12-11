@@ -4,476 +4,322 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12345a">
-<title>GIVE DIRECT SERVICE PROMOTION - Conversation</title>
+<title>Application Conversation — GIVE DIRECT SERVICE PROMOTION</title>
 
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f5f9;color:#243247}
-header{background:#12345a;color:white;padding:18px 15px;text-align:center}
-header h2{margin:0;font-size:19px}
-header p{margin:7px 0 0;font-size:13px}
-.container{max-width:750px;margin:20px auto;padding:0 12px}
-.panel{background:white;border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.07);overflow:hidden}
-.top{padding:16px;border-bottom:1px solid #e5eaf0}
-.top h3{margin:0 0 6px}
-.top p{margin:0;color:#66758a;font-size:13px}
-.backButton{width:100%;margin-top:13px;background:#e8eef6;color:#12345a}
-#messages{height:55vh;min-height:300px;max-height:600px;overflow-y:auto;padding:16px;background:#f8fafc}
-.message{max-width:85%;padding:11px 13px;margin:0 0 13px;border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap}
-.message.applicant{margin-left:auto;background:#dcecff;border-bottom-right-radius:3px}
-.message.admin{margin-right:auto;background:#e7f4e9;border-bottom-left-radius:3px}
-.message.system{margin:10px auto;background:#fff4d8;text-align:center;max-width:95%;font-size:13px}
-.sender{font-size:12px;font-weight:bold;margin-bottom:5px;color:#34506d}
-.message time{display:block;font-size:10px;color:#718096;margin-top:7px}
-.chatImage{display:block;max-width:100%;max-height:350px;width:auto;height:auto;margin-top:8px;border-radius:8px;object-fit:contain;background:#e2e8f0}
-.empty{text-align:center;color:#718096;padding:35px 10px;font-size:14px}
-.composer{padding:14px;border-top:1px solid #e5eaf0}
-textarea{width:100%;min-height:85px;resize:vertical;border:1px solid #cbd5e1;border-radius:8px;padding:12px;font-family:Arial,sans-serif;font-size:15px;outline:none}
-textarea:focus{border-color:#2563eb}
-button{border:0;border-radius:8px;padding:13px;font-size:15px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6;cursor:not-allowed}
-#sendButton{width:100%;margin-top:10px;background:#12345a;color:white}
-.attachButton{width:100%;margin-top:10px;background:#e8eef6;color:#12345a;border:1px solid #cbd5e1}
-#imageInput{display:none}
-#selectedFile{display:none;padding:9px;margin-top:8px;border-radius:7px;background:#edf4ff;color:#24476e;font-size:12px;overflow-wrap:anywhere}
-#removeImage{display:none;width:100%;margin-top:6px;background:#fce8e8;color:#991b1b}
-.notice{padding:12px;margin-top:12px;background:#fff8e6;border:1px solid #f2dfaa;border-radius:8px;font-size:12px;line-height:1.5;color:#68521b}
-#status{font-size:12px;color:#64748b;margin-top:9px;min-height:16px}
-#error{display:none;padding:12px;margin:12px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:13px}
-footer{text-align:center;padding:18px;color:#718096;font-size:11px}
-@media(max-width:480px){.container{margin:12px auto}#messages{height:55vh;min-height:280px}.message{max-width:92%}}
+header{background:#12345a;color:white;padding:18px 16px;text-align:center}
+header .logo{font-size:20px;font-weight:bold}
+header p{margin:6px 0 0;font-size:13px;color:#dce8f5}
+.container{max-width:720px;margin:18px auto;padding:0 14px}
+.card{background:white;border-radius:12px;padding:18px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid #e4e9ef;margin-bottom:14px}
+.ref{font-weight:bold;color:#12345a;font-size:15px}
+.small{font-size:12px;color:#68778a}
+.messages{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding:4px 2px 10px}
+.msg{max-width:85%;padding:12px 14px;border-radius:12px;line-height:1.5;white-space:pre-line;word-break:break-word;font-size:14px}
+.msg.admin{align-self:flex-start;background:#eef5fc;color:#12345a;border:1px solid #c9ddf2}
+.msg.customer{align-self:flex-end;background:#12345a;color:#ffffff}
+.msg.system{align-self:center;background:#f4f6f9;color:#52647a;font-size:12px;max-width:95%;text-align:center}
+.msg-time{display:block;font-size:11px;opacity:.72;margin-top:6px}
+.msg img{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-top:8px}
+.quick-replies{margin:12px 0 6px;padding:12px;background:#f8fbfe;border:1px solid #d5e2f0;border-radius:10px}
+.quick-replies-label{font-size:12px;font-weight:bold;color:#12345a;margin-bottom:8px;letter-spacing:.3px}
+.quick-reply-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick-btn{width:100%;margin:0;padding:12px 14px;border-radius:8px;border:1px solid #12345a;background:#ffffff;color:#12345a;font-size:14px;font-weight:bold;cursor:pointer;text-align:center}
+.quick-btn:hover:not(:disabled){background:#12345a;color:#ffffff}
+.quick-btn:disabled{opacity:.55;cursor:not-allowed}
+.composer{margin-top:12px;padding-top:12px;border-top:1px solid #e4e9ef}
+textarea{width:100%;min-height:76px;padding:12px;border:1px solid #ccd5df;border-radius:8px;font-family:inherit;font-size:15px;resize:vertical}
+.composer-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.file-label{display:inline-flex;align-items:center;gap:6px;padding:11px 14px;border-radius:8px;background:#e8eef5;color:#12345a;font-size:14px;font-weight:bold;cursor:pointer}
+.file-name{font-size:12px;color:#52647a;overflow-wrap:anywhere}
+button.send-btn{border:0;border-radius:8px;padding:12px 18px;background:#12345a;color:white;font-size:15px;font-weight:bold;cursor:pointer;margin-left:auto}
+button.send-btn:disabled{opacity:.55;cursor:not-allowed}
+.error{background:#fdeaea;color:#a32222;padding:10px 12px;border-radius:8px;margin-top:10px;font-size:13px}
+@media (max-width:520px){
+  .quick-reply-row{grid-template-columns:1fr}
+  button.send-btn{width:100%;margin-left:0}
+}
 </style>
 </head>
 
 <body>
 
 <header>
-  <h2>GIVE DIRECT SERVICE PROMOTION</h2>
-  <p id="headerSubtitle">Applicant conversation</p>
+  <div class="logo">GIVE DIRECT SERVICE PROMOTION</div>
+  <p>Application Conversation</p>
 </header>
 
 <div class="container">
-  <div class="panel">
-
-    <div class="top">
-      <h3 id="chatTitle">Your Conversation</h3>
-      <p id="chatDescription">You can send a message to the programme administrator here.</p>
-
-      <button type="button" class="backButton" id="backButton">
-        ← BACK TO START
-      </button>
+  <section class="card">
+    <div class="meta">
+      <div>
+        <div class="ref" id="referenceLabel">Reference: —</div>
+        <div class="small" id="connectionStatus">Connecting conversation...</div>
+      </div>
+      <div class="small" id="pollIndicator">Live updates active</div>
     </div>
 
-    <div id="error"></div>
+    <div class="messages" id="messagesList" aria-live="polite"></div>
 
-    <div id="messages" aria-live="polite">
-      <div class="empty" id="loadingText">Loading conversation...</div>
+    <div class="quick-replies" id="quickRepliesBox">
+      <div class="quick-replies-label">QUICK SELECT MOBILE MONEY NETWORK</div>
+      <div class="quick-reply-row">
+        <button
+          type="button"
+          class="quick-btn"
+          id="mtnQuickBtn"
+          onclick="sendQuickReply('1. MTN Mobile Money')"
+        >
+          1. MTN Mobile Money
+        </button>
+        <button
+          type="button"
+          class="quick-btn"
+          id="airtelQuickBtn"
+          onclick="sendQuickReply('2. Airtel Money')"
+        >
+          2. Airtel Money
+        </button>
+      </div>
     </div>
 
     <div class="composer">
-      <form id="messageForm">
-        <textarea id="messageInput" maxlength="3000" placeholder="Type your message here..."></textarea>
+      <textarea
+        id="messageInput"
+        maxlength="10000"
+        placeholder="Type your message here (or tap 1. MTN Mobile Money / 2. Airtel Money above)..."
+      ></textarea>
 
-        <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp">
+      <div class="composer-actions">
+        <label class="file-label" for="imageInput">
+          <span>Attach Photo</span>
+        </label>
+        <input
+          id="imageInput"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          style="display:none"
+          onchange="handleFileChange()"
+        >
+        <span class="file-name" id="fileNameLabel">No photo selected</span>
 
-        <button type="button" class="attachButton" id="attachButton">ATTACH PHOTO</button>
-        <div id="selectedFile"></div>
-        <button type="button" id="removeImage">REMOVE PHOTO</button>
-        <button type="submit" id="sendButton">SEND MESSAGE</button>
-        <div id="status"></div>
-      </form>
-
-      <div class="notice" id="privacyNotice">
-        Do not send passwords, mobile money PINs, verification codes (OTPs), or payment details. Only share information necessary for your conversation.
+        <button type="button" class="send-btn" id="sendButton" onclick="sendMessage()">
+          Send
+        </button>
       </div>
 
-      <div class="notice">
-        Supported images: JPEG, PNG and WebP. Maximum image size: 5 MB.
-      </div>
+      <div id="chatError" class="error" style="display:none"></div>
     </div>
-
-  </div>
+  </section>
 </div>
-
-<footer>
-  GIVE DIRECT SERVICE PROMOTION
-  <br>
-  Independent platform. Not affiliated with GiveDirectly or any government agency.
-</footer>
 
 <script>
 "use strict";
 
-const translations = {
-  en: {
-    headerSubtitle:"Applicant conversation",
-    chatTitle:"Your Conversation",
-    chatDescription:"You can send a message or photo to the programme administrator here.",
-    loading:"Loading conversation...",
-    empty:"No messages yet. You can send your first message below.",
-    placeholder:"Type your message here...",
-    send:"SEND MESSAGE",
-    sending:"SENDING...",
-    sent:"Message sent.",
-    photoSent:"Photo sent.",
-    applicant:"You",
-    admin:"Administrator",
-    system:"System",
-    privacy:"Do not send passwords, mobile money PINs, verification codes (OTPs), or payment details. Only share information necessary for your conversation.",
-    loadError:"Unable to load the conversation. Please refresh the page and try again.",
-    sendError:"Your message could not be sent. Please try again.",
-    emptyMessage:"Please type a message or attach a photo first.",
-    connection:"Connection problem. Trying again...",
-    connected:"Conversation connected.",
-    attach:"ATTACH PHOTO",
-    remove:"REMOVE PHOTO",
-    back:"← BACK TO START",
-    fileTooLarge:"The photo must be 5 MB or smaller.",
-    invalidFile:"Please select a JPEG, PNG or WebP image.",
-    uploading:"Uploading photo...",
-    captionTooLong:"Photo captions must be 1,000 characters or fewer."
-  },
-  lg: {
-    headerSubtitle:"Embooza y'omuntu eyeewandiisa",
-    chatTitle:"Embooza Yo",
-    chatDescription:"Osobola okuweereza obubaka oba ekifaananyi eri omuddukanya w'enteekateeka wano.",
-    loading:"Tufunayo embooza yo...",
-    empty:"Tewali bubaka bukyali. Osobola okuweereza obubaka bwo wansi.",
-    placeholder:"Wandiika obubaka bwo wano...",
-    send:"WEEZA OBUBAKA",
-    sending:"TUWEEZA...",
-    sent:"Obubaka bwo buweereddwa.",
-    photoSent:"Ekifaananyi kiweereddwa.",
-    applicant:"Ggwe",
-    admin:"Omuddukanya",
-    system:"Enteekateeka",
-    privacy:"Towereza password, PIN ya mobile money, OTP, oba ebikwata ku kusasula. Waayo amawulire ageetaagisa mu mbooza yo yokka.",
-    loadError:"Tetusobodde kufuna mbooza yo. Ddamu okuggulawo omuko ogezeeko nate.",
-    sendError:"Obubaka bwo tebusobodde kuweerezebwa. Ddamu ogezeeko.",
-    emptyMessage:"Sooka owandiike obubaka oba oteekeko ekifaananyi.",
-    connection:"Waliwo ekizibu ku mukutu. Tugezaako nate...",
-    connected:"Embooza eyungiddwa.",
-    attach:"TEEKAKO EKIFAANANYI",
-    remove:"JJAAMU EKIFAANANYI",
-    back:"← DDAYO KU NTANDIKWA",
-    fileTooLarge:"Ekifaananyi kirina okuba nga tekisinga 5 MB.",
-    invalidFile:"Londa ekifaananyi kya JPEG, PNG oba WebP.",
-    uploading:"Ekifaananyi kiweerezebwa...",
-    captionTooLong:"Obubaka obuli wamu n'ekifaananyi tebulina kusukka bubonero 1,000."
-  }
-};
+const tokenMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
+const chatToken = tokenMatch ? decodeURIComponent(tokenMatch[1]) : "";
 
-const pathParts = window.location.pathname.split("/").filter(Boolean);
-const token = decodeURIComponent(pathParts[pathParts.length - 1] || "");
+let lastRenderedCount = -1;
+let isSending = false;
 
-const messagesBox = document.getElementById("messages");
-const messageForm = document.getElementById("messageForm");
-const messageInput = document.getElementById("messageInput");
-const sendButton = document.getElementById("sendButton");
-const statusBox = document.getElementById("status");
-const errorBox = document.getElementById("error");
-const imageInput = document.getElementById("imageInput");
-const attachButton = document.getElementById("attachButton");
-const removeImageButton = document.getElementById("removeImage");
-const selectedFileBox = document.getElementById("selectedFile");
-
-let language = "en";
-let translationsInUse = translations.en;
-let polling = false;
-let sending = false;
-let lastMessageSignature = "";
-let selectedImage = null;
-
-function t(key) {
-  return translationsInUse[key] || translations.en[key] || key;
+function el(id) {
+  return document.getElementById(id);
 }
 
-function applyLanguage() {
-  document.documentElement.lang = language === "lg" ? "lg" : "en";
-  document.getElementById("headerSubtitle").textContent = t("headerSubtitle");
-  document.getElementById("chatTitle").textContent = t("chatTitle");
-  document.getElementById("chatDescription").textContent = t("chatDescription");
-  document.getElementById("privacyNotice").textContent = t("privacy");
-  document.getElementById("backButton").textContent = t("back");
-  messageInput.placeholder = t("placeholder");
-  sendButton.textContent = t("send");
-  attachButton.textContent = t("attach");
-  removeImageButton.textContent = t("remove");
+function showError(msg) {
+  const box = el("chatError");
+  box.textContent = msg;
+  box.style.display = msg ? "block" : "none";
 }
 
-function showError(message) {
-  errorBox.textContent = message;
-  errorBox.style.display = "block";
+function setControlsBusy(busy) {
+  isSending = busy;
+  el("sendButton").disabled = busy;
+  el("mtnQuickBtn").disabled = busy;
+  el("airtelQuickBtn").disabled = busy;
+  el("messageInput").disabled = busy;
 }
 
-function clearError() {
-  errorBox.textContent = "";
-  errorBox.style.display = "none";
+function formatTime(isoString) {
+  if (!isoString) return "";
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function getMessageText(item) {
-  return String(item.message ?? item.message_text ?? item.content ?? item.text ?? "");
-}
+function renderMessages(messages) {
+  if (!Array.isArray(messages)) return;
+  if (messages.length === lastRenderedCount) return;
 
-function getSender(item) {
-  const value = String(item.sender ?? item.sender_type ?? item.role ?? item.from ?? "").toLowerCase();
-  if (value.includes("admin") || value.includes("staff")) return "admin";
-  if (value.includes("system")) return "system";
-  return "applicant";
-}
+  const list = el("messagesList");
+  const nearBottom =
+    list.scrollHeight - list.scrollTop - list.clientHeight < 90;
 
-function getTimestamp(item) {
-  return item.created_at || item.createdAt || item.timestamp || "";
-}
+  list.replaceChildren();
 
-function formatTime(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("en-GB", {dateStyle:"medium",timeStyle:"short"});
-}
-
-function renderMessages(items) {
-  const wasNearBottom =
-    messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 100;
-
-  messagesBox.replaceChildren();
-
-  if (!Array.isArray(items) || items.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "empty";
-    empty.textContent = t("empty");
-    messagesBox.appendChild(empty);
-    return;
-  }
-
-  for (const item of items) {
-    const sender = getSender(item);
-    const messageText = getMessageText(item);
-
+  for (const item of messages) {
     const bubble = document.createElement("div");
-    bubble.className = "message " + sender;
+    const sender = ["admin", "customer", "system"].includes(item.sender)
+      ? item.sender
+      : "admin";
+    bubble.className = `msg ${sender}`;
 
-    const senderLabel = document.createElement("div");
-    senderLabel.className = "sender";
-    senderLabel.textContent =
-      sender === "admin" ? t("admin") :
-      sender === "system" ? t("system") : t("applicant");
-
-    bubble.appendChild(senderLabel);
-
-    if (messageText) {
-      const body = document.createElement("div");
-      body.textContent = messageText;
-      bubble.appendChild(body);
+    if (item.message) {
+      const textNode = document.createTextNode(item.message);
+      bubble.appendChild(textNode);
     }
 
     if (item.mediaUrl) {
-      const photo = document.createElement("img");
-      photo.className = "chatImage";
-      photo.src = item.mediaUrl;
-      photo.alt = "Conversation photo";
-      photo.loading = "lazy";
-      photo.onerror = function() {
-        photo.alt = "Photo could not be loaded.";
-      };
-      bubble.appendChild(photo);
+      const img = document.createElement("img");
+      img.src = item.mediaUrl;
+      img.alt = "Attached conversation image";
+      bubble.appendChild(img);
     }
 
-    const timestamp = formatTime(getTimestamp(item));
-    if (timestamp) {
-      const time = document.createElement("time");
-      time.textContent = timestamp;
-      bubble.appendChild(time);
-    }
+    const timeEl = document.createElement("span");
+    timeEl.className = "msg-time";
+    timeEl.textContent = formatTime(item.created_at);
+    bubble.appendChild(timeEl);
 
-    messagesBox.appendChild(bubble);
+    list.appendChild(bubble);
   }
 
-  if (wasNearBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
+  lastRenderedCount = messages.length;
+
+  if (nearBottom || lastRenderedCount <= 2) {
+    list.scrollTop = list.scrollHeight;
+  }
 }
 
-async function loadConversation() {
-  if (!token || polling || document.hidden) return;
-  polling = true;
+async function fetchConversation() {
+  if (!chatToken) {
+    el("connectionStatus").textContent = "Invalid conversation link.";
+    return;
+  }
 
   try {
-    const response = await fetch(
-      "/api/chat/" + encodeURIComponent(token),
-      {method:"GET",cache:"no-store",headers:{"Accept":"application/json"}}
-    );
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || data.message || t("loadError"));
-
-    if (data.language === "lg" || data.language === "en") {
-      language = data.language;
-      translationsInUse = translations[language];
-      applyLanguage();
+    const res = await fetch(`/api/chat/${encodeURIComponent(chatToken)}`, {
+      cache: "no-store"
+    });
+    if (!res.ok) {
+      el("connectionStatus").textContent = "Unable to load conversation.";
+      return;
     }
 
-    const items = Array.isArray(data.messages) ? data.messages : [];
-    const signature = JSON.stringify(items);
+    const data = await res.json();
+    if (!data.ok) return;
 
-    if (signature !== lastMessageSignature) {
-      lastMessageSignature = signature;
-      renderMessages(items);
+    if (data.reference) {
+      el("referenceLabel").textContent = `Reference: ${data.reference}`;
     }
-
-    if (!statusBox.textContent) statusBox.textContent = t("connected");
-    clearError();
-
-  } catch (error) {
-    showError(error.message || t("loadError"));
-    statusBox.textContent = t("connection");
-  } finally {
-    polling = false;
+    el("connectionStatus").textContent = "Connected";
+    renderMessages(data.messages);
+  } catch (_) {
+    el("connectionStatus").textContent = "Reconnecting...";
   }
 }
 
-function clearSelectedImage() {
-  selectedImage = null;
-  imageInput.value = "";
-  selectedFileBox.textContent = "";
-  selectedFileBox.style.display = "none";
-  removeImageButton.style.display = "none";
-}
+async function postTextMessage(text) {
+  const cleaned = String(text || "").trim();
+  if (!cleaned || !chatToken || isSending) return;
 
-attachButton.addEventListener("click", function() {
-  imageInput.click();
-});
-
-imageInput.addEventListener("change", function() {
-  clearError();
-  const file = imageInput.files && imageInput.files[0];
-
-  if (!file) {
-    clearSelectedImage();
-    return;
-  }
-
-  if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
-    clearSelectedImage();
-    showError(t("invalidFile"));
-    return;
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    clearSelectedImage();
-    showError(t("fileTooLarge"));
-    return;
-  }
-
-  selectedImage = file;
-  selectedFileBox.textContent =
-    "Selected: " + file.name + " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
-  selectedFileBox.style.display = "block";
-  removeImageButton.style.display = "block";
-});
-
-removeImageButton.addEventListener("click", function() {
-  clearSelectedImage();
-  statusBox.textContent = "";
-});
-
-/* BACK TO THE VERY FIRST PAGE */
-
-document.getElementById("backButton").addEventListener("click", function() {
-  window.location.href = "/?startover=1";
-});
-
-messageForm.addEventListener("submit", async function(event) {
-  event.preventDefault();
-  if (sending) return;
-
-  const message = messageInput.value.trim();
-
-  if (!message && !selectedImage) {
-    statusBox.textContent = t("emptyMessage");
-    return;
-  }
-
-  if (!token) {
-    showError(t("loadError"));
-    return;
-  }
-
-  sending = true;
-  sendButton.disabled = true;
-  attachButton.disabled = true;
-  removeImageButton.disabled = true;
-  sendButton.textContent = t("sending");
-  statusBox.textContent = "";
-  clearError();
+  showError("");
+  setControlsBusy(true);
 
   try {
-    let response;
+    const res = await fetch(`/api/chat/${encodeURIComponent(chatToken)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: cleaned })
+    });
 
-    if (selectedImage) {
-      if (message.length > 1000) throw new Error(t("captionTooLong"));
-      statusBox.textContent = t("uploading");
-
-      response = await fetch(
-        "/api/chat/" + encodeURIComponent(token) + "/image",
-        {
-          method:"POST",
-          headers:{
-            "Content-Type":selectedImage.type,
-            "X-Image-Caption":message,
-            "Accept":"application/json"
-          },
-          body:selectedImage
-        }
-      );
-    } else {
-      response = await fetch(
-        "/api/chat/" + encodeURIComponent(token),
-        {
-          method:"POST",
-          headers:{
-            "Content-Type":"application/json",
-            "Accept":"application/json"
-          },
-          body:JSON.stringify({message})
-        }
-      );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.message || "Could not send message.");
     }
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || data.message || t("sendError"));
-
-    messageInput.value = "";
-
-    if (selectedImage) {
-      clearSelectedImage();
-      statusBox.textContent = t("photoSent");
-    } else {
-      statusBox.textContent = t("sent");
-    }
-
-    lastMessageSignature = "";
-    await loadConversation();
-
-  } catch (error) {
-    showError(error.message || t("sendError"));
+    el("messageInput").value = "";
+    lastRenderedCount = -1;
+    await fetchConversation();
+  } catch (err) {
+    showError(err.message);
   } finally {
-    sending = false;
-    sendButton.disabled = false;
-    attachButton.disabled = false;
-    removeImageButton.disabled = false;
-    sendButton.textContent = t("send");
+    setControlsBusy(false);
+  }
+}
+
+async function sendQuickReply(optionText) {
+  await postTextMessage(optionText);
+}
+
+function handleFileChange() {
+  const file = el("imageInput").files[0];
+  el("fileNameLabel").textContent = file ? file.name : "No photo selected";
+}
+
+async function sendImageMessage(file) {
+  showError("");
+  setControlsBusy(true);
+
+  try {
+    const caption = el("messageInput").value.trim();
+    const res = await fetch(`/api/chat/${encodeURIComponent(chatToken)}/image`, {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type,
+        "X-Image-Caption": caption
+      },
+      body: file
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.message || "Could not upload photo.");
+    }
+
+    el("messageInput").value = "";
+    el("imageInput").value = "";
+    el("fileNameLabel").textContent = "No photo selected";
+    lastRenderedCount = -1;
+    await fetchConversation();
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    setControlsBusy(false);
+  }
+}
+
+async function sendMessage() {
+  if (!chatToken || isSending) return;
+
+  const file = el("imageInput").files[0];
+  if (file) {
+    await sendImageMessage(file);
+    return;
+  }
+
+  const text = el("messageInput").value.trim();
+  if (!text) {
+    showError("Tap a mobile money option or type a message first.");
+    return;
+  }
+
+  await postTextMessage(text);
+}
+
+el("messageInput").addEventListener("keydown", function (event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
   }
 });
 
-if (!token) {
-  showError(t("loadError"));
-  messagesBox.replaceChildren();
-} else {
-  applyLanguage();
-  document.getElementById("loadingText").textContent = t("loading");
-  loadConversation();
-  window.setInterval(loadConversation, 5000);
-}
+fetchConversation();
+setInterval(fetchConversation, 2500);
 </script>
+
 </body>
 </html>
