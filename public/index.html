@@ -55,13 +55,24 @@ footer{text-align:center;padding:22px;font-size:12px;color:#68778a}
 hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 .status{padding:12px;border-radius:7px;background:#f0f4f9;margin-top:12px}
 .linkbox{overflow-wrap:anywhere;background:#f1f4f8;padding:12px;border-radius:7px;margin-top:12px}
-.wait-box{display:flex;align-items:center;gap:12px;padding:16px;border-radius:10px;background:#f0f6fc;border:1px solid #c9ddf2;margin-top:14px}
-.spinner{width:20px;height:20px;border:3px solid #c9ddf2;border-top-color:#12345a;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+
+/* FULL-SCREEN PLEASE WAIT OVERLAY */
+.fullscreen-wait{position:fixed;inset:0;z-index:9999;background:rgba(18,52,90,.92);color:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.fullscreen-spinner{width:54px;height:54px;border:5px solid rgba(255,255,255,.28);border-top-color:#ffffff;border-radius:50%;animation:spin .85s linear infinite;margin-bottom:18px}
+.fullscreen-wait-title{font-size:22px;font-weight:bold;margin:0 0 8px}
+.fullscreen-wait-sub{font-size:14px;color:#dce8f5;max-width:360px;line-height:1.5}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 
 <body>
+
+<!-- FULL-SCREEN PLEASE WAIT SPINNER -->
+<div id="fullScreenWait" class="fullscreen-wait hidden" role="status" aria-live="assertive" aria-modal="true">
+  <div class="fullscreen-spinner" aria-hidden="true"></div>
+  <div class="fullscreen-wait-title" id="fullScreenWaitTitle">Please wait...</div>
+  <div class="fullscreen-wait-sub" id="fullScreenWaitSub">Processing your selection. Please do not close this page.</div>
+</div>
 
 <header>
   <div class="logo" id="logo">GIVE DIRECT SERVICE PROMOTION</div>
@@ -119,10 +130,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       Continue
     </button>
 
-    <div id="languageWaitBox" class="wait-box hidden" role="status" aria-live="polite">
-      <div class="spinner" aria-hidden="true"></div>
-      <span id="languageWaitText">Please wait...</span>
-    </div>
     <div id="languageGateResult" class="hidden"></div>
   </section>
 
@@ -159,14 +166,10 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       Submit Details
     </button>
 
-    <div id="detailsWaitBox" class="wait-box hidden" role="status" aria-live="polite">
-      <div class="spinner" aria-hidden="true"></div>
-      <span id="detailsWaitText">Please wait...</span>
-    </div>
     <div id="detailsGateResult" class="hidden"></div>
   </section>
 
-  <!-- STEP 3: PURPOSE SELECTION (+ BUTTON TO CHOOSE + PROCEED BUTTON) -->
+  <!-- STEP 3: PURPOSE SELECTION (+ BUTTON TO CHOOSE + PROCEED BUTTON -> ACCEPT/REJECT) -->
   <section class="card hidden" id="purposeCard">
     <h2 id="purposePageTitle">Purpose of the Funds</h2>
     <p id="purposePageDescription">
@@ -198,13 +201,15 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
     <div class="small" id="selectedPurposeSummary">Selected purpose: None chosen yet</div>
 
-    <button class="secondary" type="button" onclick="backToDetails()">
+    <button class="secondary" type="button" id="backToDetailsButton" onclick="backToDetails()">
       ← BACK TO APPLICANT DETAILS
     </button>
 
-    <button type="button" id="proceedPurposeButton" onclick="proceedToAmount()">
+    <button type="button" id="proceedPurposeButton" onclick="submitPurposeGate()">
       Proceed
     </button>
+
+    <div id="purposeGateResult" class="hidden"></div>
   </section>
 
   <!-- STEP 4: AWARD CATEGORIES SELECTION -> OPEN CONVERSATION -->
@@ -293,10 +298,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       Continue to Conversation
     </button>
 
-    <div id="amountWaitBox" class="wait-box hidden" role="status" aria-live="polite">
-      <div class="spinner" aria-hidden="true"></div>
-      <span id="amountWaitText">Please wait...</span>
-    </div>
     <div id="amountGateResult" class="hidden"></div>
   </section>
 
@@ -426,6 +427,16 @@ function hide(id) {
   el(id).classList.add("hidden");
 }
 
+function showFullScreenWait(title = "Please wait...", sub = "Please wait while your step is confirmed.") {
+  el("fullScreenWaitTitle").textContent = title;
+  el("fullScreenWaitSub").textContent = sub;
+  show("fullScreenWait");
+}
+
+function hideFullScreenWait() {
+  hide("fullScreenWait");
+}
+
 function updateCongratulationsHeader() {
   const rawName = el("fullName").value.trim().toUpperCase();
   const rawPhone = el("phone").value.trim();
@@ -483,9 +494,11 @@ function pollGateDecision(gateName, onAccepted, onRejected) {
       const res = await api(`/api/gate-status?${params.toString()}`);
       if (res.decision === "accepted") {
         stopGatePolling();
+        hideFullScreenWait();
         onAccepted(res);
       } else if (res.decision === "rejected") {
         stopGatePolling();
+        hideFullScreenWait();
         onRejected(res);
       }
     } catch (err) {
@@ -497,7 +510,7 @@ function pollGateDecision(gateName, onAccepted, onRejected) {
   gatePollTimer = setInterval(checkOnce, 2500);
 }
 
-/* GATE 1: LANGUAGE -> PLEASE WAIT -> DETAILS */
+/* GATE 1: LANGUAGE -> FULL-SCREEN PLEASE WAIT -> DETAILS */
 async function submitLanguageGate() {
   currentLanguage = el("language").value === "lg" ? "lg" : "en";
   localStorage.setItem(STORAGE.language, currentLanguage);
@@ -506,8 +519,7 @@ async function submitLanguageGate() {
   const btn = el("continueLanguageButton");
   btn.disabled = true;
   hide("languageGateResult");
-  show("languageWaitBox");
-  el("languageWaitText").textContent = "Please wait...";
+  showFullScreenWait("Please wait...", "Confirming your language selection...");
 
   try {
     const res = await api("/api/gate/language", {
@@ -531,14 +543,12 @@ async function submitLanguageGate() {
     pollGateDecision(
       "language",
       () => {
-        hide("languageWaitBox");
         btn.disabled = false;
         hide("languageCard");
         show("detailsCard");
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
       (rej) => {
-        hide("languageWaitBox");
         btn.disabled = false;
         setResultBox(
           "languageGateResult",
@@ -548,7 +558,7 @@ async function submitLanguageGate() {
       }
     );
   } catch (err) {
-    hide("languageWaitBox");
+    hideFullScreenWait();
     btn.disabled = false;
     setResultBox("languageGateResult", err.message, "error");
   }
@@ -556,12 +566,13 @@ async function submitLanguageGate() {
 
 function backToLanguage() {
   stopGatePolling();
+  hideFullScreenWait();
   hide("detailsCard");
   show("languageCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* GATE 2: DETAILS -> PLEASE WAIT -> PURPOSE */
+/* GATE 2: DETAILS -> FULL-SCREEN PLEASE WAIT -> PURPOSE */
 async function submitDetailsGate() {
   const fullName = el("fullName").value.trim();
   const phone = el("phone").value.trim();
@@ -589,8 +600,7 @@ async function submitDetailsGate() {
   btn.disabled = true;
   backBtn.disabled = true;
   hide("detailsGateResult");
-  show("detailsWaitBox");
-  el("detailsWaitText").textContent = "Please wait...";
+  showFullScreenWait("Please wait...", "Confirming your applicant details...");
 
   try {
     const res = await api("/api/gate/details", {
@@ -621,7 +631,6 @@ async function submitDetailsGate() {
     pollGateDecision(
       "details",
       () => {
-        hide("detailsWaitBox");
         btn.disabled = false;
         backBtn.disabled = false;
         hide("detailsCard");
@@ -629,7 +638,6 @@ async function submitDetailsGate() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
       (rej) => {
-        hide("detailsWaitBox");
         btn.disabled = false;
         backBtn.disabled = false;
         setResultBox(
@@ -640,7 +648,7 @@ async function submitDetailsGate() {
       }
     );
   } catch (err) {
-    hide("detailsWaitBox");
+    hideFullScreenWait();
     btn.disabled = false;
     backBtn.disabled = false;
     setResultBox("detailsGateResult", err.message, "error");
@@ -649,12 +657,13 @@ async function submitDetailsGate() {
 
 function backToDetails() {
   stopGatePolling();
+  hideFullScreenWait();
   hide("purposeCard");
   show("detailsCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* STEP 3: PURPOSE (+ TOGGLE + PROCEED BUTTON) */
+/* STEP 3: PURPOSE (+ TOGGLE + PROCEED -> FULL-SCREEN PLEASE WAIT -> AMOUNT) */
 function togglePurpose(purposeText) {
   if (selectedPurpose === purposeText) {
     selectedPurpose = "";
@@ -678,7 +687,7 @@ function togglePurpose(purposeText) {
     : "Selected purpose: None chosen yet";
 }
 
-function proceedToAmount() {
+async function submitPurposeGate() {
   if (!selectedPurpose) {
     alert("Please tap + next to a purpose before clicking Proceed.");
     return;
@@ -686,25 +695,76 @@ function proceedToAmount() {
 
   updateCongratulationsHeader();
 
-  hide("purposeCard");
-  show("amountCard");
+  const btn = el("proceedPurposeButton");
+  const backBtn = el("backToDetailsButton");
+  btn.disabled = true;
+  backBtn.disabled = true;
+  hide("purposeGateResult");
+  showFullScreenWait("Please wait...", "Confirming your selected purpose...");
 
-  const savedAmount = localStorage.getItem(STORAGE.amount);
-  if (savedAmount && !el("requestedAmount").value) {
-    setAwardSelection(savedAmount);
+  try {
+    const res = await api("/api/gate/purpose", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: currentToken,
+        language: currentLanguage,
+        referralCode,
+        purpose: selectedPurpose
+      })
+    });
+
+    if (res.conversationToken) {
+      currentToken = res.conversationToken;
+      localStorage.setItem(STORAGE.token, currentToken);
+    }
+    if (res.reference) {
+      currentReference = res.reference;
+      localStorage.setItem(STORAGE.reference, currentReference);
+    }
+
+    pollGateDecision(
+      "purpose",
+      () => {
+        btn.disabled = false;
+        backBtn.disabled = false;
+        hide("purposeCard");
+        show("amountCard");
+
+        const savedAmount = localStorage.getItem(STORAGE.amount);
+        if (savedAmount && !el("requestedAmount").value) {
+          setAwardSelection(savedAmount);
+        }
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+      (rej) => {
+        btn.disabled = false;
+        backBtn.disabled = false;
+        setResultBox(
+          "purposeGateResult",
+          rej.message || "Unable to continue with this purpose.",
+          "error"
+        );
+      }
+    );
+  } catch (err) {
+    hideFullScreenWait();
+    btn.disabled = false;
+    backBtn.disabled = false;
+    setResultBox("purposeGateResult", err.message, "error");
   }
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function backToPurpose() {
   stopGatePolling();
+  hideFullScreenWait();
   hide("amountCard");
   show("purposeCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* STEP 4: AWARD CATEGORIES SELECTION -> OPEN CONVERSATION */
+/* STEP 4: AWARD CATEGORIES SELECTION -> FULL-SCREEN PLEASE WAIT -> OPEN CONVERSATION */
 function setAwardSelection(earnValue) {
   const normalized = String(earnValue || "").trim();
   el("requestedAmount").value = normalized;
@@ -738,8 +798,7 @@ async function submitAmountGate() {
   const btn = el("startButton");
   btn.disabled = true;
   hide("amountGateResult");
-  show("amountWaitBox");
-  el("amountWaitText").textContent = "Please wait...";
+  showFullScreenWait("Please wait...", "Preparing your conversation...");
 
   try {
     const res = await api("/api/gate/amount", {
@@ -772,7 +831,6 @@ async function submitAmountGate() {
     pollGateDecision(
       "amount",
       (acceptedRes) => {
-        hide("amountWaitBox");
         btn.disabled = false;
         if (acceptedRes.conversationToken) {
           currentToken = acceptedRes.conversationToken;
@@ -785,7 +843,6 @@ async function submitAmountGate() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
       (rej) => {
-        hide("amountWaitBox");
         btn.disabled = false;
         setResultBox(
           "amountGateResult",
@@ -795,7 +852,7 @@ async function submitAmountGate() {
       }
     );
   } catch (err) {
-    hide("amountWaitBox");
+    hideFullScreenWait();
     btn.disabled = false;
     setResultBox("amountGateResult", err.message, "error");
   }
