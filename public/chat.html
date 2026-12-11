@@ -60,7 +60,7 @@ footer{text-align:center;padding:18px;color:#718096;font-size:11px}
       <p id="chatDescription">You can send a message to the programme administrator here.</p>
 
       <button type="button" class="backButton" id="backButton">
-        ← BACK TO AMOUNT SELECTION
+        ← BACK TO START
       </button>
     </div>
 
@@ -127,7 +127,7 @@ const translations = {
     connected:"Conversation connected.",
     attach:"ATTACH PHOTO",
     remove:"REMOVE PHOTO",
-    back:"← BACK TO AMOUNT SELECTION",
+    back:"← BACK TO START",
     fileTooLarge:"The photo must be 5 MB or smaller.",
     invalidFile:"Please select a JPEG, PNG or WebP image.",
     uploading:"Uploading photo...",
@@ -155,7 +155,7 @@ const translations = {
     connected:"Embooza eyungiddwa.",
     attach:"TEEKAKO EKIFAANANYI",
     remove:"JJAAMU EKIFAANANYI",
-    back:"← DDA KU KULONDA OMUWENDO",
+    back:"← DDAYO KU NTANDIKWA",
     fileTooLarge:"Ekifaananyi kirina okuba nga tekisinga 5 MB.",
     invalidFile:"Londa ekifaananyi kya JPEG, PNG oba WebP.",
     uploading:"Ekifaananyi kiweerezebwa...",
@@ -376,10 +376,10 @@ removeImageButton.addEventListener("click", function() {
   statusBox.textContent = "";
 });
 
-/* BACK TO AMOUNT SELECTION */
+/* BACK TO THE VERY FIRST PAGE */
 
 document.getElementById("backButton").addEventListener("click", function() {
-  window.location.href = "/?gdfback=1";
+  window.location.href = "/?startover=1";
 });
 
 messageForm.addEventListener("submit", async function(event) {
