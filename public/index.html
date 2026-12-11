@@ -43,6 +43,9 @@ footer{text-align:center;padding:22px;font-size:12px;color:#68778a}
 hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 .status{padding:12px;border-radius:7px;background:#f0f4f9;margin-top:12px}
 .linkbox{overflow-wrap:anywhere;background:#f1f4f8;padding:12px;border-radius:7px;margin-top:12px}
+.wait-row{display:flex;align-items:center;gap:10px}
+.spinner{width:18px;height:18px;border:3px solid #c9ddf2;border-top-color:#12345a;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 
@@ -272,64 +275,17 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </div>
 
     <div class="status" id="statusMessage">
-      Your application is awaiting the first review.
-    </div>
-
-    <div id="detailsForm" class="hidden">
-      <hr>
-      <h3 id="detailsSectionTitle">Applicant Details</h3>
-      <p class="small" id="detailsSectionHint">
-        Your initial request has been accepted in Telegram. Confirm or complete your applicant details below to continue.
-      </p>
-
-      <label for="stage2FullName">Full name</label>
-      <input id="stage2FullName" maxlength="150" placeholder="Enter your full name">
-
-      <label for="stage2Phone">Phone number</label>
-      <input id="stage2Phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
-
-      <label for="stage2Age">Age</label>
-      <input id="stage2Age" type="number" min="18" max="120" placeholder="Your age">
-
-      <label for="stage2Email">Email address (optional)</label>
-      <input id="stage2Email" type="email" maxlength="200" placeholder="Email address">
-
-      <label for="stage2CurrentJob">Current occupation</label>
-      <input id="stage2CurrentJob" maxlength="150" placeholder="Your occupation">
-
-      <label for="stage2Location">Current location</label>
-      <input id="stage2Location" maxlength="150" placeholder="District or town">
-
-      <button id="detailsButton" onclick="submitDetails()">
-        Submit Applicant Details
-      </button>
-    </div>
-
-    <div id="purposeForm" class="hidden">
-      <hr>
-      <h3>Purpose of Financial Assistance</h3>
-
-      <label for="purpose">Select your purpose</label>
-      <select id="purpose">
-        <option value="">Select purpose</option>
-        <option>Start a new business</option>
-        <option>Expand an existing business</option>
-        <option>Pay school fees</option>
-        <option>Pay outstanding bills</option>
-        <option>Pay taxes</option>
-      </select>
-
-      <button id="purposeButton" onclick="submitPurpose()">
-        Submit Purpose
-      </button>
+      <div class="wait-row">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Please wait... Reviewing your request on Telegram.</span>
+      </div>
     </div>
 
     <div id="finalMessage" class="hidden">
       <hr>
-      <h3>Final Review</h3>
+      <h3>Conversation Ready</h3>
       <p id="finalText">
-        Your application has passed the final review stage.
-        This does not guarantee payment or financial assistance.
+        Your application has been approved. You can now open the conversation.
       </p>
       <button onclick="openChat()">Open Conversation</button>
     </div>
@@ -452,6 +408,25 @@ function setMessage(id, message, type) {
   target.textContent = message;
 }
 
+function setPleaseWait(id, message, type = "status") {
+  const target = el(id);
+  target.className = type;
+  target.replaceChildren();
+
+  const row = document.createElement("div");
+  row.className = "wait-row";
+
+  const spinner = document.createElement("div");
+  spinner.className = "spinner";
+  spinner.setAttribute("aria-hidden", "true");
+
+  const text = document.createElement("span");
+  text.textContent = message;
+
+  row.append(spinner, text);
+  target.appendChild(row);
+}
+
 async function api(url, options = {}) {
   const response = await fetch(url, {
     ...options,
@@ -501,13 +476,6 @@ function continueLanguage() {
   applyLanguage();
   hide("languageCard");
 
-  if (currentToken && !startingNewApplication) {
-    show("statusCard");
-    el("referenceNumber").textContent = currentReference || "Application";
-    checkStatus();
-    return;
-  }
-
   if (inviteToken) {
     show("promoterCard");
     return;
@@ -550,9 +518,6 @@ function continueToAmount() {
   }
 
   localStorage.setItem(STORAGE.purpose, chosen);
-  if (el("purpose")) {
-    el("purpose").value = chosen;
-  }
 
   renderAwardPersonalization();
   hide("welcomeCard");
@@ -617,7 +582,7 @@ function applyLanguage() {
   el("statusTitle").textContent = "Embeera y'okusaba";
 }
 
-/* START APPLICATION */
+/* START APPLICATION -> GO DIRECTLY TO OPEN CONVERSATION GATE */
 
 async function startApplication() {
   const amount = Number(el("requestedAmount").value);
@@ -631,7 +596,7 @@ async function startApplication() {
 
   const button = el("startButton");
   button.disabled = true;
-  button.textContent = "Submitting...";
+  button.textContent = "Please wait...";
 
   try {
     const result = await api("/api/applications", {
@@ -640,7 +605,14 @@ async function startApplication() {
       body: JSON.stringify({
         language: currentLanguage,
         requestedAmount: amount,
-        referralCode: referralCode
+        referralCode: referralCode,
+        fullName: el("fullName").value.trim(),
+        phone: el("phone").value.trim(),
+        age: el("age").value.trim(),
+        email: el("email").value.trim(),
+        currentJob: el("currentJob").value.trim(),
+        location: el("location").value.trim(),
+        purpose: el("selectedPurpose").value.trim()
       })
     });
 
@@ -649,19 +621,18 @@ async function startApplication() {
 
     localStorage.setItem(STORAGE.token, currentToken);
     localStorage.setItem(STORAGE.reference, currentReference);
-
-    /* The new application is now active. */
     startingNewApplication = false;
 
     hide("amountCard");
     show("statusCard");
+    hide("finalMessage");
 
     el("referenceNumber").textContent = currentReference;
 
-    setMessage(
+    setPleaseWait(
       "statusMessage",
-      "Your application has been received and is awaiting the first review.",
-      "success"
+      "Please wait... Sent to Telegram for ACCEPT / REJECT review.",
+      "status"
     );
 
     startPolling();
@@ -689,108 +660,59 @@ async function checkStatus() {
     currentReference = result.reference || currentReference;
     el("referenceNumber").textContent = currentReference;
 
-    const details = result.detailsReviewStatus;
-    const purpose = result.purposeReviewStatus;
+    const isAccepted =
+      result.status === "accepted" ||
+      result.purposeReviewStatus === "accepted" ||
+      result.secondStageStatus === "accepted";
 
-    el("step1").classList.toggle(
-      "active",
-      result.status === "accepted" || result.status === "rejected"
-    );
+    const isRejected =
+      result.status === "rejected" ||
+      result.purposeReviewStatus === "rejected" ||
+      result.secondStageStatus === "rejected";
 
-    el("step2").classList.toggle(
-      "active",
-      details === "submitted" || details === "accepted" || details === "rejected"
-    );
+    el("step1").classList.toggle("active", true);
+    el("step2").classList.toggle("active", isAccepted || isRejected);
+    el("step3").classList.toggle("active", isAccepted);
 
-    el("step3").classList.toggle(
-      "active",
-      purpose === "submitted" || purpose === "accepted" || purpose === "rejected"
-    );
-
-    hide("detailsForm");
-    hide("purposeForm");
     hide("finalMessage");
 
-    if (result.status === "rejected") {
-      setMessage("statusMessage",
-        "Your initial request was not accepted at the first review stage.",
-        "error");
-      return;
-    }
-
-    if (result.status !== "accepted") {
-      setMessage("statusMessage",
-        "Your application is awaiting the first review.",
-        "status");
-      return;
-    }
-
-    if (details === "rejected") {
-      setMessage("statusMessage",
-        "Your applicant details were not accepted at the second review stage.",
-        "error");
-      return;
-    }
-
-    if (!details || details === "not_submitted") {
-      if (!el("stage2FullName").value) el("stage2FullName").value = el("fullName").value;
-      if (!el("stage2Phone").value) el("stage2Phone").value = el("phone").value;
-      if (!el("stage2Age").value) el("stage2Age").value = el("age").value;
-      if (!el("stage2Email").value) el("stage2Email").value = el("email").value;
-      if (!el("stage2CurrentJob").value) el("stage2CurrentJob").value = el("currentJob").value;
-      if (!el("stage2Location").value) el("stage2Location").value = el("location").value;
-
-      setMessage("statusMessage",
-        "Accepted in Telegram. Please review and submit your applicant details.",
-        "success");
-      show("detailsForm");
-      return;
-    }
-
-    if (details === "submitted") {
-      setMessage("statusMessage",
-        "Your applicant details are awaiting the second review.",
-        "status");
-      return;
-    }
-
-    if (details === "accepted" && (!purpose || purpose === "not_submitted")) {
-      const savedPurpose = localStorage.getItem(STORAGE.purpose);
-      if (savedPurpose && !el("purpose").value) {
-        el("purpose").value = savedPurpose;
+    if (isRejected) {
+      if (pollingTimer) {
+        clearInterval(pollingTimer);
+        pollingTimer = null;
       }
-
-      setMessage("statusMessage",
-        "Your applicant details have been accepted. Please select your purpose.",
-        "success");
-      show("purposeForm");
+      setMessage(
+        "statusMessage",
+        "Your request was REJECTED on Telegram.",
+        "error"
+      );
       return;
     }
 
-    if (purpose === "submitted") {
-      setMessage("statusMessage",
-        "Your selected purpose is awaiting the final review.",
-        "status");
+    if (!isAccepted) {
+      setPleaseWait(
+        "statusMessage",
+        "Please wait... Awaiting ACCEPT or REJECT on Telegram.",
+        "status"
+      );
       return;
     }
 
-    if (purpose === "rejected") {
-      setMessage("statusMessage",
-        "Your application was not accepted at the final review stage.",
-        "error");
-      return;
+    if (pollingTimer) {
+      clearInterval(pollingTimer);
+      pollingTimer = null;
     }
 
-    if (purpose === "accepted") {
-      setMessage("statusMessage",
-        "Your application has passed the final review stage. This does not guarantee payment.",
-        "success");
+    setMessage(
+      "statusMessage",
+      "ACCEPTED on Telegram. You can now open the conversation.",
+      "success"
+    );
 
-      el("finalText").textContent =
-        "Your application has passed the final review stage. You may now use the conversation page. This decision does not guarantee payment or financial assistance.";
+    el("finalText").textContent =
+      "Your request has been accepted on Telegram. Click below to open the conversation.";
 
-      show("finalMessage");
-    }
+    show("finalMessage");
 
   } catch (error) {
     console.error("Status check:", error.message);
@@ -800,96 +722,7 @@ async function checkStatus() {
 function startPolling() {
   if (pollingTimer) clearInterval(pollingTimer);
   checkStatus();
-  pollingTimer = setInterval(checkStatus, 5000);
-}
-
-/* APPLICANT DETAILS */
-
-async function submitDetails() {
-  const button = el("detailsButton");
-
-  const data = {
-    fullName: el("stage2FullName").value.trim(),
-    phone: el("stage2Phone").value.trim(),
-    age: Number(el("stage2Age").value),
-    email: el("stage2Email").value.trim(),
-    currentJob: el("stage2CurrentJob").value.trim(),
-    location: el("stage2Location").value.trim()
-  };
-
-  if (
-    !data.fullName ||
-    !data.phone ||
-    !Number.isInteger(data.age) ||
-    data.age < 18 ||
-    !data.currentJob ||
-    !data.location
-  ) {
-    alert("Please complete all required applicant details. Applicants must be at least 18.");
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Submitting...";
-
-  try {
-    await api("/api/second-stage/" + encodeURIComponent(currentToken), {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify(data)
-    });
-
-    hide("detailsForm");
-
-    setMessage("statusMessage",
-      "Your applicant details have been submitted and are awaiting review.",
-      "success");
-
-    checkStatus();
-
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Submit Applicant Details";
-  }
-}
-
-/* PURPOSE */
-
-async function submitPurpose() {
-  const purpose = el("purpose").value;
-
-  if (!purpose) {
-    alert("Please select your purpose.");
-    return;
-  }
-
-  const button = el("purposeButton");
-  button.disabled = true;
-  button.textContent = "Submitting...";
-
-  try {
-    await api("/api/purpose/" + encodeURIComponent(currentToken), {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({purpose})
-    });
-
-    hide("purposeForm");
-
-    setMessage("statusMessage",
-      "Your purpose has been submitted for final review.",
-      "success");
-
-    checkStatus();
-
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Submit Purpose";
-  }
+  pollingTimer = setInterval(checkStatus, 3000);
 }
 
 /* CHAT */
