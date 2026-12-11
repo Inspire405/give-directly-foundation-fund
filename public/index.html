@@ -103,7 +103,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
   <section class="card hidden" id="detailsCard">
     <h2 id="detailsPageTitle">Applicant Details</h2>
     <p id="detailsPageDescription">
-      Enter your applicant details, then continue to amount selection.
+      Enter your applicant details, then continue to choose the purpose of the funds.
     </p>
 
     <label for="fullName">Full name</label>
@@ -128,7 +128,34 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       ← BACK TO LANGUAGE
     </button>
 
-    <button type="button" id="detailsContinueButton" onclick="continueFromDetails()">
+    <button type="button" id="detailsContinueButton" onclick="continueToPurpose()">
+      Continue to Purpose of the Funds
+    </button>
+  </section>
+
+  <section class="card hidden" id="purposeCard">
+    <h2 id="purposePageTitle">Purpose of the Funds</h2>
+    <p id="purposePageDescription">
+      Choose the purpose of the funds you are requesting.
+    </p>
+
+    <label for="selectedPurpose" id="purposeLabel">
+      Choose purpose of the funds
+    </label>
+    <select id="selectedPurpose" aria-label="Choose purpose of the funds">
+      <option value="">Select purpose</option>
+      <option value="Start a new business">Start a new business</option>
+      <option value="Expand an existing business">Expand an existing business</option>
+      <option value="Pay school fees">Pay school fees</option>
+      <option value="Pay outstanding bills">Pay outstanding bills</option>
+      <option value="Pay taxes">Pay taxes</option>
+    </select>
+
+    <button class="secondary" type="button" onclick="backToDetails()">
+      ← BACK TO APPLICANT DETAILS
+    </button>
+
+    <button type="button" id="purposeContinueButton" onclick="continueToAmount()">
       Continue to Amount Selection
     </button>
   </section>
@@ -186,8 +213,8 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       conversation, a new application will be submitted.
     </div>
 
-    <button class="secondary" type="button" onclick="backToDetails()">
-      ← BACK TO APPLICANT DETAILS
+    <button class="secondary" type="button" onclick="backToPurpose()">
+      ← BACK TO PURPOSE OF THE FUNDS
     </button>
 
     <button id="startButton" onclick="startApplication()">
@@ -336,7 +363,8 @@ const STORAGE = {
   reference: "gdf_reference",
   referral: "gdf_referral",
   chatOpened: "gdf_chat_opened",
-  amount: "gdf_amount"
+  amount: "gdf_amount",
+  purpose: "gdf_purpose"
 };
 
 let currentLanguage = localStorage.getItem(STORAGE.language) || "en";
@@ -442,8 +470,38 @@ function backToLanguage() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function continueFromDetails() {
+function continueToPurpose() {
   hide("detailsCard");
+  show("purposeCard");
+
+  const savedPurpose = localStorage.getItem(STORAGE.purpose);
+  if (savedPurpose && !el("selectedPurpose").value) {
+    el("selectedPurpose").value = savedPurpose;
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function backToDetails() {
+  hide("purposeCard");
+  show("detailsCard");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function continueToAmount() {
+  const chosen = el("selectedPurpose").value;
+  if (!chosen) {
+    alert("Please choose the purpose of the funds.");
+    return;
+  }
+
+  localStorage.setItem(STORAGE.purpose, chosen);
+  if (el("purpose")) {
+    el("purpose").value = chosen;
+  }
+
+  hide("welcomeCard");
+  hide("purposeCard");
   show("amountCard");
 
   const savedAmount = localStorage.getItem(STORAGE.amount);
@@ -454,9 +512,9 @@ function continueFromDetails() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function backToDetails() {
+function backToPurpose() {
   hide("amountCard");
-  show("detailsCard");
+  show("purposeCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -470,9 +528,20 @@ function applyLanguage() {
   el("detailsPageTitle").textContent = "Ebikwata ku Musabi";
 
   el("detailsPageDescription").textContent =
-    "Wandika ebikwata ku ggwe, oluvannyuma weyongereyo ku kulonda omuwendo.";
+    "Wandika ebikwata ku ggwe, oluvannyuma weyongereyo okulonda ekigendererwa ky'ensimbi.";
 
   el("detailsContinueButton").textContent =
+    "Weyongereyo ku Kigendererwa ky'Ensimbi";
+
+  el("purposePageTitle").textContent = "Ekigendererwa ky'Ensimbi";
+
+  el("purposePageDescription").textContent =
+    "Londa ekigendererwa ky'ensimbi z'osaba.";
+
+  el("purposeLabel").textContent =
+    "Londa ekigendererwa ky'ensimbi";
+
+  el("purposeContinueButton").textContent =
     "Weyongereyo ku kulonda omuwendo";
 
   el("welcomeTitle").textContent = "Tukusanyuse";
@@ -634,6 +703,11 @@ async function checkStatus() {
     }
 
     if (details === "accepted" && (!purpose || purpose === "not_submitted")) {
+      const savedPurpose = localStorage.getItem(STORAGE.purpose);
+      if (savedPurpose && !el("purpose").value) {
+        el("purpose").value = savedPurpose;
+      }
+
       setMessage("statusMessage",
         "Your applicant details have been accepted. Please select your purpose.",
         "success");
@@ -939,6 +1013,7 @@ async function registerPromoter() {
   /* Returning from conversation: always begin at language selection. */
   if (returnToStart) {
     hide("detailsCard");
+    hide("purposeCard");
     hide("welcomeCard");
     hide("amountCard");
     hide("statusCard");
