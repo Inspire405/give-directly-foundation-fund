@@ -1,0 +1,19 @@
+
+{
+  "name": "give-directly-foundation-funds",
+  "version": "1.0.0",
+  "description": "GIVE DIRECTLY FOUNDATION FUNDS website",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "helmet": "^8.0.0",
+    "express-rate-limit": "^7.5.0"
+  }
+}
