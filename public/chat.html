@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,6 +46,7 @@ footer{text-align:center;padding:18px;color:#718096;font-size:11px}
 </head>
 
 <body>
+
 <header>
   <h2>GIVE DIRECT SERVICE PROMOTION</h2>
   <p id="headerSubtitle">Applicant conversation</p>
@@ -54,10 +54,14 @@ footer{text-align:center;padding:18px;color:#718096;font-size:11px}
 
 <div class="container">
   <div class="panel">
+
     <div class="top">
       <h3 id="chatTitle">Your Conversation</h3>
       <p id="chatDescription">You can send a message to the programme administrator here.</p>
-      <button type="button" class="backButton" id="backButton">← BACK TO PREVIOUS PAGE</button>
+
+      <button type="button" class="backButton" id="backButton">
+        ← BACK TO AMOUNT SELECTION
+      </button>
     </div>
 
     <div id="error"></div>
@@ -87,6 +91,7 @@ footer{text-align:center;padding:18px;color:#718096;font-size:11px}
         Supported images: JPEG, PNG and WebP. Maximum image size: 5 MB.
       </div>
     </div>
+
   </div>
 </div>
 
@@ -122,8 +127,7 @@ const translations = {
     connected:"Conversation connected.",
     attach:"ATTACH PHOTO",
     remove:"REMOVE PHOTO",
-    back:"← BACK TO PREVIOUS PAGE",
-    noFile:"No photo selected.",
+    back:"← BACK TO AMOUNT SELECTION",
     fileTooLarge:"The photo must be 5 MB or smaller.",
     invalidFile:"Please select a JPEG, PNG or WebP image.",
     uploading:"Uploading photo...",
@@ -151,8 +155,7 @@ const translations = {
     connected:"Embooza eyungiddwa.",
     attach:"TEEKAKO EKIFAANANYI",
     remove:"JJAAMU EKIFAANANYI",
-    back:"← DDA KU MUKO OGWASOOKA",
-    noFile:"Tewali kifaananyi kirondeddwa.",
+    back:"← DDA KU KULONDA OMUWENDO",
     fileTooLarge:"Ekifaananyi kirina okuba nga tekisinga 5 MB.",
     invalidFile:"Londa ekifaananyi kya JPEG, PNG oba WebP.",
     uploading:"Ekifaananyi kiweerezebwa...",
@@ -372,6 +375,8 @@ removeImageButton.addEventListener("click", function() {
   clearSelectedImage();
   statusBox.textContent = "";
 });
+
+/* BACK TO AMOUNT SELECTION */
 
 document.getElementById("backButton").addEventListener("click", function() {
   window.location.href = "/?gdfback=1";
