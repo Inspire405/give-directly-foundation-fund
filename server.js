@@ -25,8 +25,10 @@ if (!DATABASE_URL) {
   process.exit(1);
 }
 
-if (ADMIN_SECRET.length < 24) {
-  console.error("ADMIN_SECRET must contain at least 24 characters.");
+/* UPDATED: ADMIN_SECRET MUST BE 12–24 DIGITS ONLY */
+
+if (!/^\d{12,24}$/.test(ADMIN_SECRET)) {
+  console.error("ADMIN_SECRET must contain 12 to 24 digits only.");
   process.exit(1);
 }
 
