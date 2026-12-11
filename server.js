@@ -25,7 +25,7 @@ if (!DATABASE_URL) {
   process.exit(1);
 }
 
-/* UPDATED: ADMIN_SECRET MUST BE 12–24 DIGITS ONLY */
+/* ADMIN_SECRET MUST BE 12–24 DIGITS ONLY */
 
 if (!/^\d{12,24}$/.test(ADMIN_SECRET)) {
   console.error("ADMIN_SECRET must contain 12 to 24 digits only.");
@@ -728,6 +728,9 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
   try {
     const language = req.body.language === "lg" ? "lg" : "en";
     const referralCode = clean(req.body.referralCode || req.body.ref, 30).toUpperCase();
+    const previewName = clean(req.body.fullName, 150);
+    const previewPhone = clean(req.body.phone, 20);
+    const previewPurpose = clean(req.body.purpose, 100);
 
     const requestedAmount = Number(req.body.requestedAmount);
 
@@ -798,11 +801,17 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
 
     const bot = await getApplicationBot(application);
 
+    const extraLines = [];
+    if (previewName) extraLines.push(`<b>Applicant name:</b> ${escapeHtml(previewName)}`);
+    if (previewPhone) extraLines.push(`<b>Phone number:</b> ${escapeHtml(previewPhone)}`);
+    if (previewPurpose) extraLines.push(`<b>Selected purpose:</b> ${escapeHtml(previewPurpose)}`);
+
     await sendWithBot(
       bot,
       `<b>NEW REQUEST — STAGE 1 REVIEW</b>\n\n` +
       `<b>Reference:</b> ${escapeHtml(reference)}\n` +
       `<b>Language:</b> ${language === "lg" ? "Luganda" : "English"}\n` +
+      (extraLines.length ? `${extraLines.join("\n")}\n` : "") +
       `<b>Requested amount:</b> UGX ${requestedAmount.toLocaleString("en-UG")}\n\n` +
       `Review this request:`,
       {
