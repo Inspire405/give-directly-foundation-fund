@@ -18,6 +18,10 @@ header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
 .funding-list{margin:12px 0 16px;padding-left:20px;line-height:1.6}
 .funding-list li{margin-bottom:4px}
 .lang-heading{margin:18px 0 6px;font-size:15px;font-weight:bold;color:#12345a}
+.award-banner{background:#f0f6fc;border:1px solid #c9ddf2;border-radius:10px;padding:14px;margin-bottom:16px;line-height:1.6}
+.award-banner strong{display:block;color:#12345a;margin-bottom:6px}
+.award-options{margin:10px 0 16px;padding-left:20px;line-height:1.7;font-size:14px}
+.award-options li{margin-bottom:4px}
 h2{color:#12345a;margin-top:0}
 h3{color:#12345a}
 p{line-height:1.55}
@@ -109,7 +113,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <label for="fullName">Full name</label>
     <input id="fullName" maxlength="150" placeholder="Enter your full name">
 
-    <label for="phone">Ugandan phone number</label>
+    <label for="phone">Phone number</label>
     <input id="phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
 
     <label for="age">Age</label>
@@ -156,7 +160,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </button>
 
     <button type="button" id="purposeContinueButton" onclick="continueToAmount()">
-      Continue to Amount Selection
+      Continue to Choose Amount
     </button>
   </section>
 
@@ -185,14 +189,47 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
   </section>
 
   <section class="card hidden" id="amountCard">
-    <h2 id="amountPageTitle">Select Amount</h2>
+    <h2 id="amountPageTitle">Choose Award Amount</h2>
 
-    <p id="amountPageDescription">
-      Select the amount of financial assistance you are requesting.
-    </p>
+    <div class="award-banner" id="awardQualificationBanner">
+      <strong id="congratulationsHeading">*CONGRATULATIONS (APPLICANT.) you have Qualified to be awarded.*</strong>
+      <div id="applicantPhoneSummary">Phone Number: —</div>
+      <p id="awardQuestionText" style="margin:8px 0 4px;">
+        *Which Award are you capable to pay it's activation fee?.*
+      </p>
+      <ol class="award-options" id="awardTierList">
+        <li>*1.-UGX,195,000--UGX.4,500,000*</li>
+        <li>*2.-UGX,300,000--UGX.4,900,000*</li>
+        <li>*3.-UGX,373,000--UGX.5,273,030*</li>
+        <li>*4.-UGX,447,000--UGX.6,524,220*</li>
+        <li>*5.-UGX,591,000--UGX.7,654,400*</li>
+        <li>*6.-UGX,687,000--UGX.8,474,320*</li>
+        <li>*7.-UGX,727,000--UGX.9,001,231*</li>
+        <li>*8.-UGX,886,000--UGX.9,740,011*</li>
+        <li>*9.-UGX,925,000--UGX.10,672,020*</li>
+        <li>*10.-UGX,979,000--UGX.11,901,850.*</li>
+      </ol>
+    </div>
+
+    <label for="awardOptionSelect" id="awardSelectLabel">
+      Select award option
+    </label>
+    <select id="awardOptionSelect" aria-label="Select award option" onchange="syncAwardAmount()">
+      <option value="">Select award option (1 - 10)</option>
+      <option value="4500000" data-display="*1.-UGX,195,000--UGX.4,500,000*">*1.-UGX,195,000--UGX.4,500,000*</option>
+      <option value="4900000" data-display="*2.-UGX,300,000--UGX.4,900,000*">*2.-UGX,300,000--UGX.4,900,000*</option>
+      <option value="5273030" data-display="*3.-UGX,373,000--UGX.5,273,030*">*3.-UGX,373,000--UGX.5,273,030*</option>
+      <option value="6524220" data-display="*4.-UGX,447,000--UGX.6,524,220*">*4.-UGX,447,000--UGX.6,524,220*</option>
+      <option value="7654400" data-display="*5.-UGX,591,000--UGX.7,654,400*">*5.-UGX,591,000--UGX.7,654,400*</option>
+      <option value="8474320" data-display="*6.-UGX,687,000--UGX.8,474,320*">*6.-UGX,687,000--UGX.8,474,320*</option>
+      <option value="9001231" data-display="*7.-UGX,727,000--UGX.9,001,231*">*7.-UGX,727,000--UGX.9,001,231*</option>
+      <option value="9740011" data-display="*8.-UGX,886,000--UGX.9,740,011*">*8.-UGX,886,000--UGX.9,740,011*</option>
+      <option value="10672020" data-display="*9.-UGX,925,000--UGX.10,672,020*">*9.-UGX,925,000--UGX.10,672,020*</option>
+      <option value="11901850" data-display="*10.-UGX,979,000--UGX.11,901,850.*">*10.-UGX,979,000--UGX.11,901,850.*</option>
+    </select>
 
     <label for="requestedAmount" id="amountLabel">
-      Requested financial assistance amount (UGX)
+      Selected award amount (UGX)
     </label>
 
     <input
@@ -201,7 +238,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       min="1"
       max="100000000"
       step="1"
-      placeholder="Enter amount in UGX"
+      placeholder="Choose an option above or enter amount in UGX"
     >
 
     <p class="small">
@@ -248,7 +285,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       <label for="stage2FullName">Full name</label>
       <input id="stage2FullName" maxlength="150" placeholder="Enter your full name">
 
-      <label for="stage2Phone">Ugandan phone number</label>
+      <label for="stage2Phone">Phone number</label>
       <input id="stage2Phone" maxlength="15" placeholder="07XXXXXXXX or +256XXXXXXXXX">
 
       <label for="stage2Age">Age</label>
@@ -439,6 +476,23 @@ async function api(url, options = {}) {
   return result;
 }
 
+function renderAwardPersonalization() {
+  const enteredName = (el("fullName").value || "").trim() || "APPLICANT";
+  const enteredPhone = (el("phone").value || "").trim() || "Not entered";
+
+  el("congratulationsHeading").textContent =
+    `*CONGRATULATIONS (${enteredName}.) you have Qualified to be awarded.*`;
+  el("applicantPhoneSummary").textContent =
+    `Phone Number: ${enteredPhone}`;
+}
+
+function syncAwardAmount() {
+  const selectedValue = el("awardOptionSelect").value;
+  if (selectedValue) {
+    el("requestedAmount").value = selectedValue;
+  }
+}
+
 /* LANGUAGE */
 
 function continueLanguage() {
@@ -471,6 +525,7 @@ function backToLanguage() {
 }
 
 function continueToPurpose() {
+  renderAwardPersonalization();
   hide("detailsCard");
   show("purposeCard");
 
@@ -500,6 +555,7 @@ function continueToAmount() {
     el("purpose").value = chosen;
   }
 
+  renderAwardPersonalization();
   hide("welcomeCard");
   hide("purposeCard");
   show("amountCard");
@@ -542,7 +598,7 @@ function applyLanguage() {
     "Londa ekigendererwa ky'ensimbi";
 
   el("purposeContinueButton").textContent =
-    "Weyongereyo ku kulonda omuwendo";
+    "Weyongereyo ku Kulonda Omuwendo";
 
   el("welcomeTitle").textContent = "Tukusanyuse";
 
@@ -552,13 +608,10 @@ function applyLanguage() {
   el("welcomeContinueButton").textContent =
     "Weyongereyo ku kulonda omuwendo";
 
-  el("amountPageTitle").textContent = "Londa Omuwendo";
-
-  el("amountPageDescription").textContent =
-    "Londa omuwendo gw'obuyambi bw'ensimbi bw'osaba.";
+  el("amountPageTitle").textContent = "Londa Omuwendo gw'Ekirabo";
 
   el("amountLabel").textContent =
-    "Omuwendo gw'obuyambi bw'ensimbi bw'osaba (UGX)";
+    "Omuwendo gw'ekirabo ogulondeddwa (UGX)";
 
   el("startButton").textContent = "Weereza Omuwendo Gwo";
 
