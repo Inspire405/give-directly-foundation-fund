@@ -1,4 +1,4 @@
-Pm
+
 "use strict";
 
 const express = require("express");
@@ -34,6 +34,7 @@ const replyDrafts = new Map();
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "50kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
@@ -73,8 +74,13 @@ function cleanMessage(value, max = 10000) {
 
 function normalizePhone(value) {
   let phone = String(value || "").replace(/[\s()-]/g, "");
-  if (phone.startsWith("0")) phone = "+256" + phone.slice(1);
-  else if (phone.startsWith("256")) phone = "+" + phone;
+
+  if (phone.startsWith("0")) {
+    phone = "+256" + phone.slice(1);
+  } else if (phone.startsWith("256")) {
+    phone = "+" + phone;
+  }
+
   return /^\+256[0-9]{9}$/.test(phone) ? phone : null;
 }
 
@@ -91,8 +97,10 @@ function generateToken() {
 }
 
 function generateReference() {
-  return "GDF-" + Date.now().toString(36).toUpperCase()
-    + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
+  return "GDF-" +
+    Date.now().toString(36).toUpperCase() +
+    "-" +
+    crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 
 function hashToken(token) {
@@ -205,7 +213,7 @@ async function initializeDatabase() {
     );
   }
 
-  // Preserve the previous two-stage records where possible.
+  // Preserve compatible records from the previous two-stage version.
   await pool.query(`
     UPDATE gdf_applications
     SET details_review_status = 'accepted'
@@ -252,6 +260,19 @@ async function registerTelegramWebhook() {
   }
 }
 
+/*
+  WEBSITE STATUS MAPPING
+
+  First review:
+  status = received / accepted / rejected
+
+  Second review:
+  details_review_status = submitted / accepted / rejected
+
+  Third review:
+  purpose_review_status = submitted / accepted / rejected
+*/
+
 function statusForWebsite(application) {
   if (application.status !== "accepted") {
     return {
@@ -289,30 +310,45 @@ function statusForWebsite(application) {
   };
 }
 
+/* HEALTH CHECK */
+
 app.get("/api/health", async (req, res) => {
   try {
     await pool.query("SELECT 1");
+
     res.json({
       ok: true,
       database: "connected",
       projectTables: "gdf_applications and gdf_conversations",
       approvalStages: 3,
+      detailsReview: true,
+      purposeReview: true,
       purposeSelection: true,
-      telegramConfigured: Boolean(TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID),
-      telegramWebhookConfigured: Boolean(TELEGRAM_BOT_TOKEN && PUBLIC_BASE_URL)
+      telegramConfigured: Boolean(
+        TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID
+      ),
+      telegramWebhookConfigured: Boolean(
+        TELEGRAM_BOT_TOKEN && PUBLIC_BASE_URL
+      )
     });
   } catch (error) {
     console.error("Health check error:", error.message);
-    res.status(500).json({ ok: false, database: "disconnected" });
+    res.status(500).json({
+      ok: false,
+      database: "disconnected"
+    });
   }
 });
 
 /* STAGE 1: INITIAL REQUEST */
 
 app.post("/api/applications", applicationLimiter, async (req, res) => {
+  let applicationId;
+
   try {
     const language = req.body.language === "lg" ? "lg" : "en";
-    const applicationId = crypto.randomUUID();
+    applicationId = crypto.randomUUID();
+
     const reference = generateReference();
     const privateToken = generateToken();
 
@@ -320,7 +356,12 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       `INSERT INTO gdf_applications
        (id, reference, private_token_hash, status, language)
        VALUES ($1,$2,$3,'received',$4)`,
-      [applicationId, reference, hashToken(privateToken), language]
+      [
+        applicationId,
+        reference,
+        hashToken(privateToken),
+        language
+      ]
     );
 
     await addConversationMessage(
@@ -341,8 +382,14 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       {
         reply_markup: {
           inline_keyboard: [[
-            { text: "ACCEPT", callback_data: `stage1:accept:${applicationId}` },
-            { text: "REJECT", callback_data: `stage1:reject:${applicationId}` }
+            {
+              text: "ACCEPT",
+              callback_data: `stage1:accept:${applicationId}`
+            },
+            {
+              text: "REJECT",
+              callback_data: `stage1:reject:${applicationId}`
+            }
           ]]
         }
       }
@@ -357,6 +404,19 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error("First-stage request error:", error);
+
+    // Remove an incomplete request if Telegram notification failed.
+    if (applicationId) {
+      try {
+        await pool.query(
+          "DELETE FROM gdf_applications WHERE id = $1",
+          [applicationId]
+        );
+      } catch (deleteError) {
+        console.error("Cleanup error:", deleteError.message);
+      }
+    }
+
     res.status(500).json({
       ok: false,
       message: "Unable to send your request for review. Please try again."
@@ -394,11 +454,12 @@ app.get("/api/second-stage/:token", async (req, res) => {
     });
   } catch (error) {
     console.error("Status check error:", error);
+
     res.status(500).json({ ok: false });
   }
 });
 
-/* STAGE 2: SAVE PERSONAL DETAILS AND REQUEST ADMIN REVIEW */
+/* STAGE 2: PERSONAL DETAILS REVIEW */
 
 app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
   try {
@@ -443,9 +504,13 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
     const location = clean(req.body.location, 150);
 
     if (
-      !fullName || !phone ||
-      !Number.isInteger(age) || age < 18 || age > 120 ||
-      !currentJob || !location ||
+      !fullName ||
+      !phone ||
+      !Number.isInteger(age) ||
+      age < 18 ||
+      age > 120 ||
+      !currentJob ||
+      !location ||
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     ) {
       return res.status(400).json({
@@ -468,8 +533,13 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
          AND details_review_status IS NULL
        RETURNING id`,
       [
-        fullName, phone, age, email || null,
-        currentJob, location, application.id
+        fullName,
+        phone,
+        age,
+        email || null,
+        currentJob,
+        location,
+        application.id
       ]
     );
 
@@ -502,14 +572,32 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
       `<b>Current location:</b> ${escapeHtml(location)}\n\n` +
       `Review the personal details. ACCEPT will unlock the purpose-selection page.`;
 
-    await sendTelegram(notification, {
-      reply_markup: {
-        inline_keyboard: [[
-          { text: "ACCEPT", callback_data: `stage2:accept:${application.id}` },
-          { text: "REJECT", callback_data: `stage2:reject:${application.id}` }
-        ]]
-      }
-    });
+    try {
+      await sendTelegram(notification, {
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "ACCEPT",
+              callback_data: `stage2:accept:${application.id}`
+            },
+            {
+              text: "REJECT",
+              callback_data: `stage2:reject:${application.id}`
+            }
+          ]]
+        }
+      });
+    } catch (telegramError) {
+      // Allow the applicant to retry if the admin notification failed.
+      await pool.query(
+        `UPDATE gdf_applications
+         SET details_review_status = NULL
+         WHERE id = $1 AND details_review_status = 'submitted'`,
+        [application.id]
+      );
+
+      throw telegramError;
+    }
 
     res.json({
       ok: true,
@@ -518,6 +606,7 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error("Personal details review error:", error);
+
     res.status(500).json({
       ok: false,
       message: "Unable to submit your details for review. Please try again."
@@ -525,7 +614,7 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
   }
 });
 
-/* STAGE 3: SAVE PURPOSE AND REQUEST FINAL REVIEW */
+/* STAGE 3: PURPOSE REVIEW */
 
 app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
   try {
@@ -618,14 +707,33 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
       `<b>Purpose:</b> ${escapeHtml(purpose)}\n\n` +
       `Review the purpose and make the final decision:`;
 
-    await sendTelegram(notification, {
-      reply_markup: {
-        inline_keyboard: [[
-          { text: "ACCEPT", callback_data: `stage3:accept:${application.id}` },
-          { text: "REJECT", callback_data: `stage3:reject:${application.id}` }
-        ]]
-      }
-    });
+    try {
+      await sendTelegram(notification, {
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "ACCEPT",
+              callback_data: `stage3:accept:${application.id}`
+            },
+            {
+              text: "REJECT",
+              callback_data: `stage3:reject:${application.id}`
+            }
+          ]]
+        }
+      });
+    } catch (telegramError) {
+      // Allow a retry if the final review notification could not be sent.
+      await pool.query(
+        `UPDATE gdf_applications
+         SET purpose_review_status = NULL,
+             second_stage_status = NULL
+         WHERE id = $1 AND purpose_review_status = 'submitted'`,
+        [application.id]
+      );
+
+      throw telegramError;
+    }
 
     res.json({
       ok: true,
@@ -633,6 +741,7 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error("Purpose submission error:", error);
+
     res.status(500).json({
       ok: false,
       message: "Unable to submit your purpose. Please try again."
@@ -640,7 +749,7 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
   }
 });
 
-/* CONVERSATION PAGE — AVAILABLE ONLY AFTER FINAL ACCEPT */
+/* CONVERSATION PAGE — ONLY AFTER FINAL ACCEPT */
 
 app.get("/chat/:token", async (req, res) => {
   try {
@@ -675,7 +784,9 @@ app.get("/api/chat/:token", async (req, res) => {
       [hashToken(req.params.token)]
     );
 
-    if (!result.rowCount) return res.status(404).json({ ok: false });
+    if (!result.rowCount) {
+      return res.status(404).json({ ok: false });
+    }
 
     const application = result.rows[0];
 
@@ -724,7 +835,9 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
       [hashToken(req.params.token)]
     );
 
-    if (!result.rowCount) return res.status(404).json({ ok: false });
+    if (!result.rowCount) {
+      return res.status(404).json({ ok: false });
+    }
 
     const application = result.rows[0];
 
@@ -759,9 +872,13 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
       }
     );
 
-    res.json({ ok: true, message: "Message sent." });
+    res.json({
+      ok: true,
+      message: "Message sent."
+    });
   } catch (error) {
     console.error("Customer message error:", error);
+
     res.status(500).json({
       ok: false,
       message: "Unable to send your message."
@@ -774,6 +891,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
 app.post("/telegram/webhook", async (req, res) => {
   if (TELEGRAM_WEBHOOK_SECRET) {
     const supplied = req.get("X-Telegram-Bot-Api-Secret-Token");
+
     if (supplied !== TELEGRAM_WEBHOOK_SECRET) {
       return res.sendStatus(401);
     }
@@ -783,6 +901,8 @@ app.post("/telegram/webhook", async (req, res) => {
 
   try {
     const update = req.body;
+
+    /* BUTTON CLICKS */
 
     if (update.callback_query) {
       const query = update.callback_query;
@@ -797,7 +917,10 @@ app.post("/telegram/webhook", async (req, res) => {
       }
 
       const data = String(query.data || "");
-      const stageMatch = data.match(/^stage([123]):(accept|reject):([0-9a-f-]{36})$/i);
+
+      const stageMatch = data.match(
+        /^stage([123]):(accept|reject):([0-9a-f-]{36})$/i
+      );
 
       if (stageMatch) {
         const stage = stageMatch[1];
@@ -824,6 +947,8 @@ app.post("/telegram/webhook", async (req, res) => {
         const language = application.language || "en";
         let changed;
 
+        /* FIRST REVIEW */
+
         if (stage === "1") {
           if (application.status !== "received") {
             await telegram("answerCallbackQuery", {
@@ -838,10 +963,19 @@ app.post("/telegram/webhook", async (req, res) => {
              SET status = $1
              WHERE id = $2 AND status = 'received'
              RETURNING id`,
-            [accepted ? "accepted" : "rejected", applicationId]
+            [
+              accepted ? "accepted" : "rejected",
+              applicationId
+            ]
           );
 
-          if (!changed.rowCount) return;
+          if (!changed.rowCount) {
+            await telegram("answerCallbackQuery", {
+              callback_query_id: query.id,
+              text: "This request has already been reviewed."
+            });
+            return;
+          }
 
           const notice = accepted
             ? localized(
@@ -855,9 +989,16 @@ app.post("/telegram/webhook", async (req, res) => {
                 "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusooka."
               );
 
-          await addConversationMessage(applicationId, "system", notice);
+          await addConversationMessage(
+            applicationId,
+            "system",
+            notice
+          );
+        }
 
-        } else if (stage === "2") {
+        /* SECOND REVIEW */
+
+        else if (stage === "2") {
           if (
             application.status !== "accepted" ||
             application.details_review_status !== "submitted"
@@ -876,10 +1017,19 @@ app.post("/telegram/webhook", async (req, res) => {
                AND status = 'accepted'
                AND details_review_status = 'submitted'
              RETURNING id`,
-            [accepted ? "accepted" : "rejected", applicationId]
+            [
+              accepted ? "accepted" : "rejected",
+              applicationId
+            ]
           );
 
-          if (!changed.rowCount) return;
+          if (!changed.rowCount) {
+            await telegram("answerCallbackQuery", {
+              callback_query_id: query.id,
+              text: "Personal details have already been reviewed."
+            });
+            return;
+          }
 
           const notice = accepted
             ? localized(
@@ -893,9 +1043,16 @@ app.post("/telegram/webhook", async (req, res) => {
                 "Ebikwata ku ggwe tebyakkiriziddwa mu kwekebejjebwa okwokubiri."
               );
 
-          await addConversationMessage(applicationId, "system", notice);
+          await addConversationMessage(
+            applicationId,
+            "system",
+            notice
+          );
+        }
 
-        } else if (stage === "3") {
+        /* THIRD / FINAL REVIEW */
+
+        else if (stage === "3") {
           if (
             application.status !== "accepted" ||
             application.details_review_status !== "accepted" ||
@@ -916,10 +1073,19 @@ app.post("/telegram/webhook", async (req, res) => {
                AND details_review_status = 'accepted'
                AND purpose_review_status = 'submitted'
              RETURNING id`,
-            [accepted ? "accepted" : "rejected", applicationId]
+            [
+              accepted ? "accepted" : "rejected",
+              applicationId
+            ]
           );
 
-          if (!changed.rowCount) return;
+          if (!changed.rowCount) {
+            await telegram("answerCallbackQuery", {
+              callback_query_id: query.id,
+              text: "The final review has already been completed."
+            });
+            return;
+          }
 
           const notice = accepted
             ? localized(
@@ -933,7 +1099,11 @@ app.post("/telegram/webhook", async (req, res) => {
                 "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo."
               );
 
-          await addConversationMessage(applicationId, "system", notice);
+          await addConversationMessage(
+            applicationId,
+            "system",
+            notice
+          );
         }
 
         await telegram("answerCallbackQuery", {
@@ -951,23 +1121,30 @@ app.post("/telegram/webhook", async (req, res) => {
 
         await telegram("sendMessage", {
           chat_id: chatId,
-          text: `${application.reference}: Stage ${stage} ${accepted ? "ACCEPTED" : "REJECTED"}.`
+          text:
+            `${application.reference}: Stage ${stage} ` +
+            `${accepted ? "ACCEPTED" : "REJECTED"}.`
         });
 
         return;
       }
+
+      /* ADMIN SELECTS A CUSTOMER CONVERSATION */
 
       if (data.startsWith("reply:")) {
         const applicationId = data.slice(6);
 
         const result = await pool.query(
           `SELECT id, reference, full_name, purpose_review_status
-           FROM gdf_applications WHERE id = $1`,
+           FROM gdf_applications
+           WHERE id = $1`,
           [applicationId]
         );
 
-        if (!result.rowCount ||
-            result.rows[0].purpose_review_status !== "accepted") {
+        if (
+          !result.rowCount ||
+          result.rows[0].purpose_review_status !== "accepted"
+        ) {
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "Conversation is not available."
@@ -976,6 +1153,7 @@ app.post("/telegram/webhook", async (req, res) => {
         }
 
         const application = result.rows[0];
+
         activeApplications.set(chatId, String(application.id));
 
         await telegram("answerCallbackQuery", {
@@ -990,17 +1168,25 @@ app.post("/telegram/webhook", async (req, res) => {
             `Customer: ${application.full_name}\n\n` +
             `Type your reply and send it as an ordinary Telegram message.`
         });
+
         return;
       }
+
+      /* ADMIN CONFIRMS A REPLY TO THE WEBSITE */
 
       if (data.startsWith("deliver:")) {
         const parts = data.split(":");
         const choice = parts[1];
         const applicationId = parts[2];
+
         const draftKey = `${chatId}:${query.message.message_id}`;
         const draft = replyDrafts.get(draftKey);
 
-        if (!draft || draft.applicationId !== applicationId || choice !== "web") {
+        if (
+          !draft ||
+          draft.applicationId !== applicationId ||
+          choice !== "web"
+        ) {
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "This reply has expired."
@@ -1010,17 +1196,22 @@ app.post("/telegram/webhook", async (req, res) => {
 
         const appResult = await pool.query(
           `SELECT id, reference, purpose_review_status
-           FROM gdf_applications WHERE id = $1`,
+           FROM gdf_applications
+           WHERE id = $1`,
           [applicationId]
         );
 
-        if (!appResult.rowCount ||
-            appResult.rows[0].purpose_review_status !== "accepted") {
+        if (
+          !appResult.rowCount ||
+          appResult.rows[0].purpose_review_status !== "accepted"
+        ) {
           replyDrafts.delete(draftKey);
+
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "Conversation is not available."
           });
+
           return;
         }
 
@@ -1040,23 +1231,39 @@ app.post("/telegram/webhook", async (req, res) => {
 
         await telegram("sendMessage", {
           chat_id: chatId,
-          text: `Your reply has been saved to the website conversation for ${appResult.rows[0].reference}.`
+          text:
+            `Your reply has been saved to the website conversation for ` +
+            `${appResult.rows[0].reference}.`
         });
+
         return;
       }
 
-      await telegram("answerCallbackQuery", { callback_query_id: query.id });
+      await telegram("answerCallbackQuery", {
+        callback_query_id: query.id
+      });
+
       return;
     }
+
+    /* ADMIN TYPES AN ORDINARY TELEGRAM MESSAGE */
 
     if (update.message) {
       const message = update.message;
       const chatId = String(message.chat?.id || "");
 
-      if (chatId !== TELEGRAM_ADMIN_CHAT_ID || message.from?.is_bot) return;
+      if (
+        chatId !== TELEGRAM_ADMIN_CHAT_ID ||
+        message.from?.is_bot
+      ) {
+        return;
+      }
 
       const text = cleanMessage(message.text, 10000);
-      if (!text || text.startsWith("/")) return;
+
+      if (!text || text.startsWith("/")) {
+        return;
+      }
 
       const applicationId = activeApplications.get(chatId);
 
@@ -1065,22 +1272,28 @@ app.post("/telegram/webhook", async (req, res) => {
           chat_id: chatId,
           text: "First select an application by tapping its Reply button."
         });
+
         return;
       }
 
       const result = await pool.query(
         `SELECT reference, purpose_review_status
-         FROM gdf_applications WHERE id = $1`,
+         FROM gdf_applications
+         WHERE id = $1`,
         [applicationId]
       );
 
-      if (!result.rowCount ||
-          result.rows[0].purpose_review_status !== "accepted") {
+      if (
+        !result.rowCount ||
+        result.rows[0].purpose_review_status !== "accepted"
+      ) {
         activeApplications.delete(chatId);
+
         await telegram("sendMessage", {
           chat_id: chatId,
           text: "This conversation is not available. Select an eligible application."
         });
+
         return;
       }
 
@@ -1099,26 +1312,39 @@ app.post("/telegram/webhook", async (req, res) => {
         }
       });
 
-      replyDrafts.set(`${chatId}:${preview.message_id}`, {
-        applicationId: String(applicationId),
-        message: text
-      });
+      replyDrafts.set(
+        `${chatId}:${preview.message_id}`,
+        {
+          applicationId: String(applicationId),
+          message: text
+        }
+      );
     }
   } catch (error) {
-    console.error("Telegram webhook processing error:", error.message);
+    console.error(
+      "Telegram webhook processing error:",
+      error.message
+    );
   }
 });
 
-app.get("*", (req, res) => {
+/* WEBSITE FALLBACK ROUTE */
+
+app.get(/.*/, (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
+
+/* START SERVER */
 
 async function startServer() {
   try {
     await initializeDatabase();
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(`GIVE DIRECT SERVICE PROMOTION running on port ${PORT}`);
+      console.log(
+        `GIVE DIRECT SERVICE PROMOTION running on port ${PORT}`
+      );
+
       registerTelegramWebhook();
     });
   } catch (error) {
