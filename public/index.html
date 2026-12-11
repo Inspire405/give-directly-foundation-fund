@@ -18,10 +18,20 @@ header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
 .funding-list{margin:12px 0 16px;padding-left:20px;line-height:1.6}
 .funding-list li{margin-bottom:4px}
 .lang-heading{margin:18px 0 6px;font-size:15px;font-weight:bold;color:#12345a}
-.award-banner{background:#f0f6fc;border:1px solid #c9ddf2;border-radius:10px;padding:14px;margin-bottom:16px;line-height:1.6}
-.award-banner strong{display:block;color:#12345a;margin-bottom:6px}
-.award-options{margin:10px 0 16px;padding-left:20px;line-height:1.7;font-size:14px}
-.award-options li{margin-bottom:4px}
+.award-banner{background:linear-gradient(135deg,#eef6ff 0%,#f7fbff 100%);border:1px solid #bfd8f5;border-radius:12px;padding:16px;margin-bottom:16px;line-height:1.6}
+.award-banner strong{display:block;color:#12345a;margin-bottom:6px;font-size:16px}
+.award-badge{display:inline-block;background:#12345a;color:#fff;font-size:11px;font-weight:bold;padding:3px 9px;border-radius:999px;margin-bottom:8px;letter-spacing:.3px}
+.award-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 16px}
+@media (max-width:520px){.award-grid{grid-template-columns:1fr}}
+.preset-btn{margin-top:0;padding:12px;border-radius:10px;border:1px solid #c5d7ec;background:#f7fafe;color:#12345a;font-size:14px;font-weight:bold;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.preset-btn.selected{background:#12345a;color:#fff;border-color:#12345a}
+.preset-sub{font-size:11px;font-weight:normal;opacity:.85;display:block;margin-top:2px}
+.purpose-list{display:flex;flex-direction:column;gap:10px;margin:14px 0 18px}
+.purpose-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #ccd5df;border-radius:10px;background:#fafbfd}
+.purpose-item.active{border-color:#12345a;background:#eef5fc}
+.purpose-title{font-size:15px;font-weight:bold;color:#12345a}
+.plus-btn{width:38px;height:38px;margin-top:0;padding:0;border-radius:50%;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;background:#e8eef5;color:#12345a;flex-shrink:0}
+.purpose-item.active .plus-btn{background:#12345a;color:#fff}
 h2{color:#12345a;margin-top:0}
 h3{color:#12345a}
 p{line-height:1.55}
@@ -43,8 +53,8 @@ footer{text-align:center;padding:22px;font-size:12px;color:#68778a}
 hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 .status{padding:12px;border-radius:7px;background:#f0f4f9;margin-top:12px}
 .linkbox{overflow-wrap:anywhere;background:#f1f4f8;padding:12px;border-radius:7px;margin-top:12px}
-.wait-row{display:flex;align-items:center;gap:10px}
-.spinner{width:18px;height:18px;border:3px solid #c9ddf2;border-top-color:#12345a;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+.wait-box{display:flex;align-items:center;gap:12px;padding:16px;border-radius:10px;background:#f0f6fc;border:1px solid #c9ddf2;margin-top:14px}
+.spinner{width:20px;height:20px;border:3px solid #c9ddf2;border-top-color:#12345a;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
@@ -58,6 +68,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
 <div class="container">
 
+  <!-- STEP 1: LANGUAGE SELECTION -->
   <section class="card" id="languageCard">
     <img
       src="/1000078337.jpg"
@@ -90,7 +101,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </p>
 
     <div class="lang-heading" id="chooseLanguageHeading">
-      🌐 CHOOSE YOUR PREFERRED LANGUAGE TO PROCEED.
+      CHOOSE YOUR PREFERRED LANGUAGE TO PROCEED.
     </div>
 
     <label for="language" id="languageSelectPrompt">
@@ -102,15 +113,22 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       <option value="lg">2. LUGANDA</option>
     </select>
 
-    <button type="button" id="continueLanguageButton" onclick="continueLanguage()">
+    <button type="button" id="continueLanguageButton" onclick="submitLanguageGate()">
       Continue
     </button>
+
+    <div id="languageWaitBox" class="wait-box hidden" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span id="languageWaitText">Please wait... Sent to Telegram for Accept / Reject.</span>
+    </div>
+    <div id="languageGateResult" class="hidden"></div>
   </section>
 
+  <!-- STEP 2: APPLICANT DETAILS (AFTER LANGUAGE ACCEPTED ON TELEGRAM) -->
   <section class="card hidden" id="detailsCard">
     <h2 id="detailsPageTitle">Applicant Details</h2>
     <p id="detailsPageDescription">
-      Enter your applicant details, then continue to choose the purpose of the funds.
+      Enter your applicant details and submit for Telegram approval.
     </p>
 
     <label for="fullName">Full name</label>
@@ -131,166 +149,170 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <label for="location">Current location</label>
     <input id="location" maxlength="150" placeholder="District or town">
 
-    <button class="secondary" type="button" onclick="backToLanguage()">
+    <button class="secondary" type="button" id="backToLanguageButton" onclick="backToLanguage()">
       ← BACK TO LANGUAGE
     </button>
 
-    <button type="button" id="detailsContinueButton" onclick="continueToPurpose()">
-      Continue to Purpose of the Funds
+    <button type="button" id="detailsSubmitButton" onclick="submitDetailsGate()">
+      Submit Details
     </button>
+
+    <div id="detailsWaitBox" class="wait-box hidden" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span id="detailsWaitText">Please wait... Details sent to Telegram for Accept / Reject.</span>
+    </div>
+    <div id="detailsGateResult" class="hidden"></div>
   </section>
 
+  <!-- STEP 3: PURPOSE SELECTION (+ BUTTON TO CHOOSE + PROCEED BUTTON) -->
   <section class="card hidden" id="purposeCard">
     <h2 id="purposePageTitle">Purpose of the Funds</h2>
     <p id="purposePageDescription">
-      Choose the purpose of the funds you are requesting.
+      Tap the + button next to your purpose, then click Proceed.
     </p>
 
-    <label for="selectedPurpose" id="purposeLabel">
-      Choose purpose of the funds
-    </label>
-    <select id="selectedPurpose" aria-label="Choose purpose of the funds">
-      <option value="">Select purpose</option>
-      <option value="Start a new business">Start a new business</option>
-      <option value="Expand an existing business">Expand an existing business</option>
-      <option value="Pay school fees">Pay school fees</option>
-      <option value="Pay outstanding bills">Pay outstanding bills</option>
-      <option value="Pay taxes">Pay taxes</option>
-    </select>
+    <div class="purpose-list" id="purposeList">
+      <div class="purpose-item" data-purpose="Start a new business">
+        <span class="purpose-title">Start a new business</span>
+        <button type="button" class="plus-btn" aria-label="Choose Start a new business" onclick="togglePurpose('Start a new business')">+</button>
+      </div>
+      <div class="purpose-item" data-purpose="Expand an existing business">
+        <span class="purpose-title">Expand an existing business</span>
+        <button type="button" class="plus-btn" aria-label="Choose Expand an existing business" onclick="togglePurpose('Expand an existing business')">+</button>
+      </div>
+      <div class="purpose-item" data-purpose="Pay school fees">
+        <span class="purpose-title">Pay school fees</span>
+        <button type="button" class="plus-btn" aria-label="Choose Pay school fees" onclick="togglePurpose('Pay school fees')">+</button>
+      </div>
+      <div class="purpose-item" data-purpose="Pay outstanding bills">
+        <span class="purpose-title">Pay outstanding bills</span>
+        <button type="button" class="plus-btn" aria-label="Choose Pay outstanding bills" onclick="togglePurpose('Pay outstanding bills')">+</button>
+      </div>
+      <div class="purpose-item" data-purpose="Pay taxes">
+        <span class="purpose-title">Pay taxes</span>
+        <button type="button" class="plus-btn" aria-label="Choose Pay taxes" onclick="togglePurpose('Pay taxes')">+</button>
+      </div>
+    </div>
+
+    <div class="small" id="selectedPurposeSummary">Selected purpose: None chosen yet</div>
 
     <button class="secondary" type="button" onclick="backToDetails()">
       ← BACK TO APPLICANT DETAILS
     </button>
 
-    <button type="button" id="purposeContinueButton" onclick="continueToAmount()">
-      Continue to Choose Amount
+    <button type="button" id="proceedPurposeButton" onclick="proceedToAmount()">
+      Proceed
     </button>
   </section>
 
-  <section class="card hidden" id="welcomeCard">
-    <h2 id="welcomeTitle">Welcome</h2>
-
-    <p id="welcomeText">
-      Welcome to GIVE DIRECT SERVICE PROMOTION. This is an independent
-      service that receives and reviews applications for financial
-      assistance that may be provided by its own organisation.
-    </p>
-
-    <div class="warning">
-      <strong>Important notice:</strong>
-      GIVE DIRECT SERVICE PROMOTION is independently operated and is
-      not affiliated with, endorsed by, or operated by GiveDirectly
-      or any government agency.
-      Application submission or approval at a review stage does not
-      guarantee financial assistance or payment.
-      No application activation fee or advance payment is required.
-    </div>
-
-    <button id="welcomeContinueButton" onclick="continueToAmount()">
-      Continue to Amount Selection
-    </button>
-  </section>
-
+  <!-- STEP 4: APPEALING AMOUNT SELECTION -> TELEGRAM ACCEPT/REJECT -> OPEN CONVERSATION -->
   <section class="card hidden" id="amountCard">
-    <h2 id="amountPageTitle">Choose Award Amount</h2>
+    <h2 id="amountPageTitle">Choose Your Support Amount</h2>
 
     <div class="award-banner" id="awardQualificationBanner">
-      <strong id="congratulationsHeading">*CONGRATULATIONS (APPLICANT.) you have Qualified to be awarded.*</strong>
-      <div id="applicantPhoneSummary">Phone Number: —</div>
-      <p id="awardQuestionText" style="margin:8px 0 4px;">
-        *Which Award are you capable to pay it's activation fee?.*
+      <span class="award-badge">ELIGIBLE FOR REVIEW</span>
+      <strong id="congratulationsHeading">Congratulations! Select a support tier below</strong>
+      <div id="applicantPhoneSummary">Applicant: — | Phone: —</div>
+      <p class="small" style="margin:6px 0 0;">
+        Choose one of the highlighted amounts or type a custom UGX amount below.
       </p>
-      <ol class="award-options" id="awardTierList">
-        <li>*1.-UGX,195,000--UGX.4,500,000*</li>
-        <li>*2.-UGX,300,000--UGX.4,900,000*</li>
-        <li>*3.-UGX,373,000--UGX.5,273,030*</li>
-        <li>*4.-UGX,447,000--UGX.6,524,220*</li>
-        <li>*5.-UGX,591,000--UGX.7,654,400*</li>
-        <li>*6.-UGX,687,000--UGX.8,474,320*</li>
-        <li>*7.-UGX,727,000--UGX.9,001,231*</li>
-        <li>*8.-UGX,886,000--UGX.9,740,011*</li>
-        <li>*9.-UGX,925,000--UGX.10,672,020*</li>
-        <li>*10.-UGX,979,000--UGX.11,901,850.*</li>
-      </ol>
+    </div>
+
+    <div class="award-grid" id="presetAmountGrid">
+      <button type="button" class="preset-btn" data-amount="4500000" onclick="pickPresetAmount(4500000, this)">
+        <span>UGX 4,500,000<span class="preset-sub">Starter tier</span></span>
+        <span>+</span>
+      </button>
+      <button type="button" class="preset-btn" data-amount="6524220" onclick="pickPresetAmount(6524220, this)">
+        <span>UGX 6,524,220<span class="preset-sub">Popular choice</span></span>
+        <span>+</span>
+      </button>
+      <button type="button" class="preset-btn" data-amount="9001231" onclick="pickPresetAmount(9001231, this)">
+        <span>UGX 9,001,231<span class="preset-sub">Growth tier</span></span>
+        <span>+</span>
+      </button>
+      <button type="button" class="preset-btn" data-amount="11901850" onclick="pickPresetAmount(11901850, this)">
+        <span>UGX 11,901,850<span class="preset-sub">Maximum tier</span></span>
+        <span>+</span>
+      </button>
     </div>
 
     <label for="awardOptionSelect" id="awardSelectLabel">
-      Select award option
+      Or choose from all award tiers (1 – 10)
     </label>
-    <select id="awardOptionSelect" aria-label="Select award option" onchange="syncAwardAmount()">
+    <select id="awardOptionSelect" aria-label="Select award tier" onchange="syncFromDropdown()">
       <option value="">Select award option (1 - 10)</option>
-      <option value="4500000" data-display="*1.-UGX,195,000--UGX.4,500,000*">*1.-UGX,195,000--UGX.4,500,000*</option>
-      <option value="4900000" data-display="*2.-UGX,300,000--UGX.4,900,000*">*2.-UGX,300,000--UGX.4,900,000*</option>
-      <option value="5273030" data-display="*3.-UGX,373,000--UGX.5,273,030*">*3.-UGX,373,000--UGX.5,273,030*</option>
-      <option value="6524220" data-display="*4.-UGX,447,000--UGX.6,524,220*">*4.-UGX,447,000--UGX.6,524,220*</option>
-      <option value="7654400" data-display="*5.-UGX,591,000--UGX.7,654,400*">*5.-UGX,591,000--UGX.7,654,400*</option>
-      <option value="8474320" data-display="*6.-UGX,687,000--UGX.8,474,320*">*6.-UGX,687,000--UGX.8,474,320*</option>
-      <option value="9001231" data-display="*7.-UGX,727,000--UGX.9,001,231*">*7.-UGX,727,000--UGX.9,001,231*</option>
-      <option value="9740011" data-display="*8.-UGX,886,000--UGX.9,740,011*">*8.-UGX,886,000--UGX.9,740,011*</option>
-      <option value="10672020" data-display="*9.-UGX,925,000--UGX.10,672,020*">*9.-UGX,925,000--UGX.10,672,020*</option>
-      <option value="11901850" data-display="*10.-UGX,979,000--UGX.11,901,850.*">*10.-UGX,979,000--UGX.11,901,850.*</option>
+      <option value="4500000">1. UGX 4,500,000</option>
+      <option value="4900000">2. UGX 4,900,000</option>
+      <option value="5273030">3. UGX 5,273,030</option>
+      <option value="6524220">4. UGX 6,524,220</option>
+      <option value="7654400">5. UGX 7,654,400</option>
+      <option value="8474320">6. UGX 8,474,320</option>
+      <option value="9001231">7. UGX 9,001,231</option>
+      <option value="9740011">8. UGX 9,740,011</option>
+      <option value="10672020">9. UGX 10,672,020</option>
+      <option value="11901850">10. UGX 11,901,850</option>
     </select>
 
     <label for="requestedAmount" id="amountLabel">
-      Selected award amount (UGX)
+      Requested amount (UGX)
     </label>
-
     <input
       type="number"
       id="requestedAmount"
       min="1"
       max="100000000"
       step="1"
-      placeholder="Choose an option above or enter amount in UGX"
+      placeholder="Enter amount in UGX"
+      oninput="highlightMatchingPreset()"
     >
 
     <p class="small">
-      This is a request only, not a promise that the amount will be awarded.
+      Submitting sends your selection to Telegram for Accept or Reject before opening the conversation.
     </p>
 
-    <div class="warning">
-      If you continue with a different amount after returning from a
-      conversation, a new application will be submitted.
-    </div>
-
     <button class="secondary" type="button" onclick="backToPurpose()">
-      ← BACK TO PURPOSE OF THE FUNDS
+      ← BACK TO PURPOSE
     </button>
 
-    <button id="startButton" onclick="startApplication()">
-      Submit Selected Amount
+    <button type="button" id="startButton" onclick="submitAmountGate()">
+      Continue to Conversation
     </button>
+
+    <div id="amountWaitBox" class="wait-box hidden" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span id="amountWaitText">Please wait... Amount sent to Telegram for Accept / Reject.</span>
+    </div>
+    <div id="amountGateResult" class="hidden"></div>
   </section>
 
+  <!-- STEP 5: OPEN CONVERSATION (AFTER FINAL TELEGRAM ACCEPT) -->
   <section class="card hidden" id="statusCard">
-    <h2 id="statusTitle">Application Status</h2>
+    <h2 id="statusTitle">Open Conversation</h2>
 
     <p>Your application reference:</p>
     <div class="amount" id="referenceNumber">—</div>
 
     <div class="steps">
       <div class="step active" id="step1"></div>
-      <div class="step" id="step2"></div>
-      <div class="step" id="step3"></div>
+      <div class="step active" id="step2"></div>
+      <div class="step active" id="step3"></div>
     </div>
 
-    <div class="status" id="statusMessage">
-      <div class="wait-row">
-        <div class="spinner" aria-hidden="true"></div>
-        <span>Please wait... Reviewing your request on Telegram.</span>
-      </div>
+    <div id="statusMessage" class="success">
+      Accepted on Telegram. You can now open the conversation.
     </div>
 
-    <div id="finalMessage" class="hidden">
+    <div id="finalMessage">
       <hr>
-      <h3>Conversation Ready</h3>
       <p id="finalText">
-        Your application has been approved. You can now open the conversation.
+        Your request has been accepted on Telegram. Click below to open your conversation.
       </p>
-      <button onclick="openChat()">Open Conversation</button>
+      <button type="button" id="openChatButton" onclick="openChat()">Open Conversation</button>
     </div>
   </section>
 
+  <!-- PROMOTER REGISTRATION -->
   <section class="card hidden" id="promoterCard">
     <h2>Promoter Registration</h2>
 
@@ -321,6 +343,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <div id="promoterResult"></div>
   </section>
 
+  <!-- ADMIN PANEL -->
   <section class="card hidden" id="adminCard">
     <h2>Administrator Panel</h2>
 
@@ -348,8 +371,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 <script>
 "use strict";
 
-/* STORAGE */
-
 const STORAGE = {
   language: "gdf_language",
   token: "gdf_token",
@@ -363,20 +384,12 @@ const STORAGE = {
 let currentLanguage = localStorage.getItem(STORAGE.language) || "en";
 let currentToken = "";
 let currentReference = "";
+let selectedPurpose = "";
 let referralCode = localStorage.getItem(STORAGE.referral) || "";
-
-let pollingTimer = null;
-
-/* URL INFORMATION */
+let gatePollTimer = null;
 
 const currentUrl = new URL(window.location.href);
-const returnToStart = currentUrl.searchParams.get("startover") === "1";
-
-/* Always start fresh from the beginning when opening the website link. */
-let startingNewApplication = true;
-
 const urlReferral = currentUrl.searchParams.get("ref");
-
 if (urlReferral) {
   referralCode = urlReferral.trim().toUpperCase();
   localStorage.setItem(STORAGE.referral, referralCode);
@@ -385,10 +398,7 @@ if (urlReferral) {
 const registrationMatch = window.location.pathname.match(
   /^\/promoter\/register\/([a-fA-F0-9]+)$/
 );
-
 const inviteToken = registrationMatch ? registrationMatch[1] : "";
-
-/* ELEMENT HELPERS */
 
 function el(id) {
   return document.getElementById(id);
@@ -402,29 +412,18 @@ function hide(id) {
   el(id).classList.add("hidden");
 }
 
-function setMessage(id, message, type) {
+function setResultBox(id, message, type) {
   const target = el(id);
   target.className = type || "status";
   target.textContent = message;
+  target.classList.remove("hidden");
 }
 
-function setPleaseWait(id, message, type = "status") {
-  const target = el(id);
-  target.className = type;
-  target.replaceChildren();
-
-  const row = document.createElement("div");
-  row.className = "wait-row";
-
-  const spinner = document.createElement("div");
-  spinner.className = "spinner";
-  spinner.setAttribute("aria-hidden", "true");
-
-  const text = document.createElement("span");
-  text.textContent = message;
-
-  row.append(spinner, text);
-  target.appendChild(row);
+function stopGatePolling() {
+  if (gatePollTimer) {
+    clearInterval(gatePollTimer);
+    gatePollTimer = null;
+  }
 }
 
 async function api(url, options = {}) {
@@ -436,7 +435,6 @@ async function api(url, options = {}) {
   });
 
   let result;
-
   try {
     result = await response.json();
   } catch (_) {
@@ -450,301 +448,375 @@ async function api(url, options = {}) {
   return result;
 }
 
-function renderAwardPersonalization() {
-  const enteredName = (el("fullName").value || "").trim() || "APPLICANT";
-  const enteredPhone = (el("phone").value || "").trim() || "Not entered";
+/* POLL TELEGRAM ACCEPT / REJECT FOR A GATE */
+function pollGateDecision(gateName, onAccepted, onRejected) {
+  stopGatePolling();
 
-  el("congratulationsHeading").textContent =
-    `*CONGRATULATIONS (${enteredName}.) you have Qualified to be awarded.*`;
-  el("applicantPhoneSummary").textContent =
-    `Phone Number: ${enteredPhone}`;
-}
+  async function checkOnce() {
+    try {
+      const params = new URLSearchParams({ gate: gateName });
+      if (currentToken) params.set("token", currentToken);
 
-function syncAwardAmount() {
-  const selectedValue = el("awardOptionSelect").value;
-  if (selectedValue) {
-    el("requestedAmount").value = selectedValue;
+      const res = await api(`/api/gate-status?${params.toString()}`);
+      if (res.decision === "accepted") {
+        stopGatePolling();
+        onAccepted(res);
+      } else if (res.decision === "rejected") {
+        stopGatePolling();
+        onRejected(res);
+      }
+    } catch (err) {
+      console.error("Gate poll error:", err.message);
+    }
   }
+
+  checkOnce();
+  gatePollTimer = setInterval(checkOnce, 2500);
 }
 
-/* LANGUAGE */
-
-function continueLanguage() {
+/* GATE 1: LANGUAGE -> PLEASE WAIT -> TELEGRAM ACCEPT/REJECT -> DETAILS */
+async function submitLanguageGate() {
   currentLanguage = el("language").value === "lg" ? "lg" : "en";
   localStorage.setItem(STORAGE.language, currentLanguage);
-
   applyLanguage();
-  hide("languageCard");
 
-  if (inviteToken) {
-    show("promoterCard");
-    return;
+  const btn = el("continueLanguageButton");
+  btn.disabled = true;
+  hide("languageGateResult");
+  show("languageWaitBox");
+  el("languageWaitText").textContent = "Please wait... Sent to Telegram for Accept / Reject.";
+
+  try {
+    const res = await api("/api/gate/language", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        language: currentLanguage,
+        referralCode
+      })
+    });
+
+    if (res.conversationToken) {
+      currentToken = res.conversationToken;
+      localStorage.setItem(STORAGE.token, currentToken);
+    }
+    if (res.reference) {
+      currentReference = res.reference;
+      localStorage.setItem(STORAGE.reference, currentReference);
+    }
+
+    pollGateDecision(
+      "language",
+      () => {
+        hide("languageWaitBox");
+        btn.disabled = false;
+        hide("languageCard");
+        show("detailsCard");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+      (rej) => {
+        hide("languageWaitBox");
+        btn.disabled = false;
+        setResultBox(
+          "languageGateResult",
+          rej.message || "Rejected on Telegram. Please try again.",
+          "error"
+        );
+      }
+    );
+  } catch (err) {
+    hide("languageWaitBox");
+    btn.disabled = false;
+    setResultBox("languageGateResult", err.message, "error");
   }
-
-  show("detailsCard");
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function backToLanguage() {
+  stopGatePolling();
   hide("detailsCard");
   show("languageCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function continueToPurpose() {
-  renderAwardPersonalization();
-  hide("detailsCard");
-  show("purposeCard");
+/* GATE 2: DETAILS -> PLEASE WAIT -> TELEGRAM ACCEPT/REJECT -> PURPOSE */
+async function submitDetailsGate() {
+  const fullName = el("fullName").value.trim();
+  const phone = el("phone").value.trim();
+  const age = Number(el("age").value);
+  const email = el("email").value.trim();
+  const currentJob = el("currentJob").value.trim();
+  const location = el("location").value.trim();
 
-  const savedPurpose = localStorage.getItem(STORAGE.purpose);
-  if (savedPurpose && !el("selectedPurpose").value) {
-    el("selectedPurpose").value = savedPurpose;
+  if (
+    !fullName ||
+    !phone ||
+    !Number.isInteger(age) ||
+    age < 18 ||
+    !currentJob ||
+    !location
+  ) {
+    alert("Please complete all required applicant details. Applicants must be at least 18.");
+    return;
   }
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const btn = el("detailsSubmitButton");
+  const backBtn = el("backToLanguageButton");
+  btn.disabled = true;
+  backBtn.disabled = true;
+  hide("detailsGateResult");
+  show("detailsWaitBox");
+  el("detailsWaitText").textContent = "Please wait... Details sent to Telegram for Accept / Reject.";
+
+  try {
+    const res = await api("/api/gate/details", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: currentToken,
+        language: currentLanguage,
+        referralCode,
+        fullName,
+        phone,
+        age,
+        email,
+        currentJob,
+        location
+      })
+    });
+
+    if (res.conversationToken) {
+      currentToken = res.conversationToken;
+      localStorage.setItem(STORAGE.token, currentToken);
+    }
+    if (res.reference) {
+      currentReference = res.reference;
+      localStorage.setItem(STORAGE.reference, currentReference);
+    }
+
+    pollGateDecision(
+      "details",
+      () => {
+        hide("detailsWaitBox");
+        btn.disabled = false;
+        backBtn.disabled = false;
+        hide("detailsCard");
+        show("purposeCard");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+      (rej) => {
+        hide("detailsWaitBox");
+        btn.disabled = false;
+        backBtn.disabled = false;
+        setResultBox(
+          "detailsGateResult",
+          rej.message || "Details rejected on Telegram.",
+          "error"
+        );
+      }
+    );
+  } catch (err) {
+    hide("detailsWaitBox");
+    btn.disabled = false;
+    backBtn.disabled = false;
+    setResultBox("detailsGateResult", err.message, "error");
+  }
 }
 
 function backToDetails() {
+  stopGatePolling();
   hide("purposeCard");
   show("detailsCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function continueToAmount() {
-  const chosen = el("selectedPurpose").value;
-  if (!chosen) {
-    alert("Please choose the purpose of the funds.");
+/* STEP 3: PURPOSE (+ TOGGLE + PROCEED BUTTON) */
+function togglePurpose(purposeText) {
+  if (selectedPurpose === purposeText) {
+    selectedPurpose = "";
+  } else {
+    selectedPurpose = purposeText;
+  }
+  localStorage.setItem(STORAGE.purpose, selectedPurpose);
+
+  const items = document.querySelectorAll("#purposeList .purpose-item");
+  items.forEach((item) => {
+    const isSelected = item.getAttribute("data-purpose") === selectedPurpose;
+    item.classList.toggle("active", isSelected);
+    const plusBtn = item.querySelector(".plus-btn");
+    if (plusBtn) {
+      plusBtn.textContent = isSelected ? "✓" : "+";
+    }
+  });
+
+  el("selectedPurposeSummary").textContent = selectedPurpose
+    ? `Selected purpose: ${selectedPurpose}`
+    : "Selected purpose: None chosen yet";
+}
+
+function proceedToAmount() {
+  if (!selectedPurpose) {
+    alert("Please tap + next to a purpose before clicking Proceed.");
     return;
   }
 
-  localStorage.setItem(STORAGE.purpose, chosen);
+  const name = el("fullName").value.trim() || "Applicant";
+  const phone = el("phone").value.trim() || "Not entered";
+  el("congratulationsHeading").textContent =
+    `Ready, ${name}! Choose your support amount`;
+  el("applicantPhoneSummary").textContent =
+    `Purpose: ${selectedPurpose}  •  Phone: ${phone}`;
 
-  renderAwardPersonalization();
-  hide("welcomeCard");
   hide("purposeCard");
   show("amountCard");
 
   const savedAmount = localStorage.getItem(STORAGE.amount);
   if (savedAmount && !el("requestedAmount").value) {
     el("requestedAmount").value = savedAmount;
+    highlightMatchingPreset();
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function backToPurpose() {
+  stopGatePolling();
   hide("amountCard");
   show("purposeCard");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* LANGUAGE TEXT */
-
-function applyLanguage() {
-  if (currentLanguage !== "lg") return;
-
-  document.documentElement.lang = "lg";
-
-  el("detailsPageTitle").textContent = "Ebikwata ku Musabi";
-
-  el("detailsPageDescription").textContent =
-    "Wandika ebikwata ku ggwe, oluvannyuma weyongereyo okulonda ekigendererwa ky'ensimbi.";
-
-  el("detailsContinueButton").textContent =
-    "Weyongereyo ku Kigendererwa ky'Ensimbi";
-
-  el("purposePageTitle").textContent = "Ekigendererwa ky'Ensimbi";
-
-  el("purposePageDescription").textContent =
-    "Londa ekigendererwa ky'ensimbi z'osaba.";
-
-  el("purposeLabel").textContent =
-    "Londa ekigendererwa ky'ensimbi";
-
-  el("purposeContinueButton").textContent =
-    "Weyongereyo ku Kulonda Omuwendo";
-
-  el("welcomeTitle").textContent = "Tukusanyuse";
-
-  el("welcomeText").textContent =
-    "Tukusanyuse ku GIVE DIRECT SERVICE PROMOTION. Eno ye service eyeetongodde ey'okusolooza n'okwekebejja okusaba kw'obuyambi bw'ensimbi obuyinza okuweebwa ekitongole kyayo.";
-
-  el("welcomeContinueButton").textContent =
-    "Weyongereyo ku kulonda omuwendo";
-
-  el("amountPageTitle").textContent = "Londa Omuwendo gw'Ekirabo";
-
-  el("amountLabel").textContent =
-    "Omuwendo gw'ekirabo ogulondeddwa (UGX)";
-
-  el("startButton").textContent = "Weereza Omuwendo Gwo";
-
-  el("statusTitle").textContent = "Embeera y'okusaba";
+/* STEP 4: APPEALING AMOUNT SELECTION + TELEGRAM ACCEPT/REJECT -> OPEN CONVERSATION */
+function pickPresetAmount(value, clickedBtn) {
+  el("requestedAmount").value = String(value);
+  el("awardOptionSelect").value = String(value);
+  document.querySelectorAll("#presetAmountGrid .preset-btn").forEach((b) => {
+    b.classList.toggle("selected", b === clickedBtn);
+  });
 }
 
-/* START APPLICATION -> GO DIRECTLY TO OPEN CONVERSATION GATE */
+function syncFromDropdown() {
+  const val = el("awardOptionSelect").value;
+  if (val) {
+    el("requestedAmount").value = val;
+    highlightMatchingPreset();
+  }
+}
 
-async function startApplication() {
+function highlightMatchingPreset() {
+  const currentVal = String(el("requestedAmount").value || "").trim();
+  document.querySelectorAll("#presetAmountGrid .preset-btn").forEach((b) => {
+    b.classList.toggle("selected", b.getAttribute("data-amount") === currentVal);
+  });
+}
+
+async function submitAmountGate() {
   const amount = Number(el("requestedAmount").value);
-
   if (!Number.isFinite(amount) || amount < 1 || amount > 100000000) {
-    alert("Enter a valid requested amount in UGX.");
+    alert("Please choose or enter a valid amount in UGX.");
     return;
   }
 
   localStorage.setItem(STORAGE.amount, String(amount));
 
-  const button = el("startButton");
-  button.disabled = true;
-  button.textContent = "Please wait...";
+  const btn = el("startButton");
+  btn.disabled = true;
+  hide("amountGateResult");
+  show("amountWaitBox");
+  el("amountWaitText").textContent = "Please wait... Amount sent to Telegram for Accept / Reject.";
 
   try {
-    const result = await api("/api/applications", {
+    const res = await api("/api/gate/amount", {
       method: "POST",
-      headers: {"Content-Type":"application/json"},
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        token: currentToken,
         language: currentLanguage,
-        requestedAmount: amount,
-        referralCode: referralCode,
+        referralCode,
         fullName: el("fullName").value.trim(),
         phone: el("phone").value.trim(),
         age: el("age").value.trim(),
         email: el("email").value.trim(),
         currentJob: el("currentJob").value.trim(),
         location: el("location").value.trim(),
-        purpose: el("selectedPurpose").value.trim()
+        purpose: selectedPurpose,
+        requestedAmount: amount
       })
     });
 
-    currentToken = result.conversationToken;
-    currentReference = result.reference;
+    if (res.conversationToken) {
+      currentToken = res.conversationToken;
+      localStorage.setItem(STORAGE.token, currentToken);
+    }
+    if (res.reference) {
+      currentReference = res.reference;
+      localStorage.setItem(STORAGE.reference, currentReference);
+    }
 
-    localStorage.setItem(STORAGE.token, currentToken);
-    localStorage.setItem(STORAGE.reference, currentReference);
-    startingNewApplication = false;
-
-    hide("amountCard");
-    show("statusCard");
-    hide("finalMessage");
-
-    el("referenceNumber").textContent = currentReference;
-
-    setPleaseWait(
-      "statusMessage",
-      "Please wait... Sent to Telegram for ACCEPT / REJECT review.",
-      "status"
-    );
-
-    startPolling();
-
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = currentLanguage === "lg"
-      ? "Weereza Omuwendo Gwo"
-      : "Submit Selected Amount";
-  }
-}
-
-/* STATUS POLLING */
-
-async function checkStatus() {
-  if (!currentToken) return;
-
-  try {
-    const result = await api(
-      "/api/second-stage/" + encodeURIComponent(currentToken)
-    );
-
-    currentReference = result.reference || currentReference;
-    el("referenceNumber").textContent = currentReference;
-
-    const isAccepted =
-      result.status === "accepted" ||
-      result.purposeReviewStatus === "accepted" ||
-      result.secondStageStatus === "accepted";
-
-    const isRejected =
-      result.status === "rejected" ||
-      result.purposeReviewStatus === "rejected" ||
-      result.secondStageStatus === "rejected";
-
-    el("step1").classList.toggle("active", true);
-    el("step2").classList.toggle("active", isAccepted || isRejected);
-    el("step3").classList.toggle("active", isAccepted);
-
-    hide("finalMessage");
-
-    if (isRejected) {
-      if (pollingTimer) {
-        clearInterval(pollingTimer);
-        pollingTimer = null;
+    pollGateDecision(
+      "amount",
+      (acceptedRes) => {
+        hide("amountWaitBox");
+        btn.disabled = false;
+        if (acceptedRes.conversationToken) {
+          currentToken = acceptedRes.conversationToken;
+          localStorage.setItem(STORAGE.token, currentToken);
+        }
+        el("referenceNumber").textContent =
+          acceptedRes.reference || currentReference || "Approved";
+        hide("amountCard");
+        show("statusCard");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+      (rej) => {
+        hide("amountWaitBox");
+        btn.disabled = false;
+        setResultBox(
+          "amountGateResult",
+          rej.message || "Amount rejected on Telegram. Please choose another amount.",
+          "error"
+        );
       }
-      setMessage(
-        "statusMessage",
-        "Your request was REJECTED on Telegram.",
-        "error"
-      );
-      return;
-    }
-
-    if (!isAccepted) {
-      setPleaseWait(
-        "statusMessage",
-        "Please wait... Awaiting ACCEPT or REJECT on Telegram.",
-        "status"
-      );
-      return;
-    }
-
-    if (pollingTimer) {
-      clearInterval(pollingTimer);
-      pollingTimer = null;
-    }
-
-    setMessage(
-      "statusMessage",
-      "ACCEPTED on Telegram. You can now open the conversation.",
-      "success"
     );
-
-    el("finalText").textContent =
-      "Your request has been accepted on Telegram. Click below to open the conversation.";
-
-    show("finalMessage");
-
-  } catch (error) {
-    console.error("Status check:", error.message);
+  } catch (err) {
+    hide("amountWaitBox");
+    btn.disabled = false;
+    setResultBox("amountGateResult", err.message, "error");
   }
 }
 
-function startPolling() {
-  if (pollingTimer) clearInterval(pollingTimer);
-  checkStatus();
-  pollingTimer = setInterval(checkStatus, 3000);
+/* LANGUAGE TEXT */
+function applyLanguage() {
+  if (currentLanguage !== "lg") return;
+  document.documentElement.lang = "lg";
+  el("detailsPageTitle").textContent = "Ebikwata ku Musabi";
+  el("detailsPageDescription").textContent =
+    "Wandika ebikwata ku ggwe obisindike okukakasibwa ku Telegram.";
+  el("purposePageTitle").textContent = "Ekigendererwa ky'Ensimbi";
+  el("purposePageDescription").textContent =
+    "Nyiga akabonero ka + ku kigendererwa kyo, oluvannyuma nyiga Proceed.";
+  el("amountPageTitle").textContent = "Londa Omuwendo gw'Obuyambi";
+  el("amountLabel").textContent = "Omuwendo ogusabiddwa (UGX)";
+  el("startButton").textContent = "Weyongereyo mu Mboozi";
+  el("statusTitle").textContent = "Ggulawo Emboozi";
 }
 
-/* CHAT */
-
+/* OPEN CONVERSATION */
 function openChat() {
-  if (!currentToken) return;
-
+  if (!currentToken) {
+    alert("Conversation token is not ready yet.");
+    return;
+  }
   localStorage.setItem(STORAGE.chatOpened, "yes");
-
   window.location.href = "/chat/" + encodeURIComponent(currentToken);
 }
 
 /* FIVE-TAP ADMIN PANEL */
-
 let logoTapCount = 0;
 let logoTapTimer = null;
 
 el("logo").addEventListener("click", function() {
   logoTapCount++;
-
   if (logoTapTimer) clearTimeout(logoTapTimer);
-
   logoTapTimer = setTimeout(function() {
     logoTapCount = 0;
   }, 2500);
@@ -752,19 +824,12 @@ el("logo").addEventListener("click", function() {
   if (logoTapCount >= 5) {
     logoTapCount = 0;
     show("adminCard");
-
-    el("adminCard").scrollIntoView({
-      behavior:"smooth",
-      block:"center"
-    });
+    el("adminCard").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 });
 
-/* ADMIN INVITATION */
-
 async function generateInvite() {
   const secret = el("adminSecret").value.trim();
-
   if (!/^\d{12,24}$/.test(secret)) {
     alert("Enter an administrator secret containing 12 to 24 numbers.");
     return;
@@ -778,8 +843,8 @@ async function generateInvite() {
     const result = await api("/api/admin/invites", {
       method: "POST",
       headers: {
-        "Content-Type":"application/json",
-        "X-Admin-Secret":secret
+        "Content-Type": "application/json",
+        "X-Admin-Secret": secret
       },
       body: JSON.stringify({})
     });
@@ -803,17 +868,13 @@ async function generateInvite() {
 
     const expiry = document.createElement("p");
     expiry.className = "small";
-    expiry.textContent =
-      "This invitation expires in 24 hours and can only be used once.";
+    expiry.textContent = "This invitation expires in 24 hours and can only be used once.";
 
     resultBox.append(heading, link, copy, expiry);
-
   } catch (error) {
-    setMessage("inviteResult", error.message, "error");
+    setResultBox("inviteResult", error.message, "error");
   }
 }
-
-/* PROMOTER REGISTRATION */
 
 async function registerPromoter() {
   if (!inviteToken) {
@@ -837,7 +898,7 @@ async function registerPromoter() {
   try {
     const result = await api("/api/promoters/register", {
       method: "POST",
-      headers: {"Content-Type":"application/json"},
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
         botToken,
@@ -876,7 +937,6 @@ async function registerPromoter() {
     el("promoterResult").appendChild(box);
 
     button.textContent = "Registration Completed";
-
   } catch (error) {
     alert(error.message);
     button.disabled = false;
@@ -884,8 +944,7 @@ async function registerPromoter() {
   }
 }
 
-/* INITIAL PAGE SETUP */
-
+/* ALWAYS START FRESH FROM LANGUAGE CARD ON LINK CLICK */
 (function initializePage() {
   el("language").value = currentLanguage;
 
@@ -895,18 +954,13 @@ async function registerPromoter() {
     return;
   }
 
-  /* Start fresh from the first page on link click / reload. */
   hide("detailsCard");
   hide("purposeCard");
-  hide("welcomeCard");
   hide("amountCard");
   hide("statusCard");
   hide("promoterCard");
   hide("adminCard");
   show("languageCard");
-  if (!returnToStart) {
-    applyLanguage();
-  }
 })();
 </script>
 
