@@ -416,8 +416,8 @@ const STORAGE = {
 };
 
 let currentLanguage = localStorage.getItem(STORAGE.language) || "en";
-let currentToken = "";
-let currentReference = "";
+let currentToken = localStorage.getItem(STORAGE.token) || "";
+let currentReference = localStorage.getItem(STORAGE.reference) || "";
 let selectedPurpose = "";
 let referralCode = localStorage.getItem(STORAGE.referral) || "";
 let gatePollTimer = null;
@@ -427,6 +427,11 @@ const urlReferral = currentUrl.searchParams.get("ref");
 if (urlReferral) {
   referralCode = urlReferral.trim().toUpperCase();
   localStorage.setItem(STORAGE.referral, referralCode);
+}
+
+const isStartOver = currentUrl.searchParams.get("startover") === "1";
+if (isStartOver) {
+  localStorage.removeItem(STORAGE.chatOpened);
 }
 
 const registrationMatch = window.location.pathname.match(
@@ -1059,9 +1064,10 @@ async function registerPromoter() {
   }
 }
 
-/* ALWAYS START FRESH FROM LANGUAGE CARD ON LINK CLICK */
-(function initializePage() {
+/* REMAIN ON CONVERSATION WHEN RETAPPING LINK, UNLESS EXPLICITLY STARTING OVER */
+async function initializePage() {
   el("language").value = currentLanguage;
+  applyLanguage();
   updateCongratulationsHeader();
 
   if (inviteToken) {
@@ -1077,7 +1083,18 @@ async function registerPromoter() {
   hide("promoterCard");
   hide("adminCard");
   show("languageCard");
-})();
+
+  if (!isStartOver && currentToken && localStorage.getItem(STORAGE.chatOpened) === "yes") {
+    try {
+      const statusRes = await api(`/api/second-stage/${encodeURIComponent(currentToken)}`);
+      if (statusRes.status === "accepted" || statusRes.secondStageStatus === "accepted") {
+        window.location.replace("/chat/" + encodeURIComponent(currentToken));
+      }
+    } catch (_) {}
+  }
+}
+
+initializePage();
 </script>
 
 </body>
