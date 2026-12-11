@@ -1,4 +1,4 @@
-
+Pm
 "use strict";
 
 const express = require("express");
@@ -188,6 +188,8 @@ async function initializeDatabase() {
   `);
 
   const columns = [
+    ["details_review_status", "VARCHAR(30)"],
+    ["purpose_review_status", "VARCHAR(30)"],
     ["second_stage_status", "VARCHAR(30)"],
     ["age", "INTEGER"],
     ["email", "VARCHAR(200)"],
@@ -202,6 +204,22 @@ async function initializeDatabase() {
       `ALTER TABLE gdf_applications ADD COLUMN IF NOT EXISTS ${name} ${type}`
     );
   }
+
+  // Preserve the previous two-stage records where possible.
+  await pool.query(`
+    UPDATE gdf_applications
+    SET details_review_status = 'accepted'
+    WHERE second_stage_status = 'accepted'
+      AND details_review_status IS NULL
+  `);
+
+  await pool.query(`
+    UPDATE gdf_applications
+    SET purpose_review_status = second_stage_status
+    WHERE second_stage_status IN ('submitted','rejected')
+      AND details_review_status = 'accepted'
+      AND purpose_review_status IS NULL
+  `);
 
   await pool.query(`
     CREATE INDEX IF NOT EXISTS gdf_conversations_application_idx
@@ -234,6 +252,43 @@ async function registerTelegramWebhook() {
   }
 }
 
+function statusForWebsite(application) {
+  if (application.status !== "accepted") {
+    return {
+      detailsReviewStatus: "not_started",
+      purposeReviewStatus: "not_started",
+      secondStageStatus: "not_started"
+    };
+  }
+
+  const details = application.details_review_status || "not_submitted";
+  const purpose = application.purpose_review_status || "not_submitted";
+
+  let secondStageStatus;
+
+  if (details === "rejected") {
+    secondStageStatus = "details_rejected";
+  } else if (details === "submitted") {
+    secondStageStatus = "details_submitted";
+  } else if (details !== "accepted") {
+    secondStageStatus = "not_submitted";
+  } else if (purpose === "rejected") {
+    secondStageStatus = "rejected";
+  } else if (purpose === "accepted") {
+    secondStageStatus = "accepted";
+  } else if (purpose === "submitted") {
+    secondStageStatus = "submitted";
+  } else {
+    secondStageStatus = "details_approved";
+  }
+
+  return {
+    detailsReviewStatus: details,
+    purposeReviewStatus: purpose,
+    secondStageStatus
+  };
+}
+
 app.get("/api/health", async (req, res) => {
   try {
     await pool.query("SELECT 1");
@@ -241,6 +296,7 @@ app.get("/api/health", async (req, res) => {
       ok: true,
       database: "connected",
       projectTables: "gdf_applications and gdf_conversations",
+      approvalStages: 3,
       purposeSelection: true,
       telegramConfigured: Boolean(TELEGRAM_BOT_TOKEN && TELEGRAM_ADMIN_CHAT_ID),
       telegramWebhookConfigured: Boolean(TELEGRAM_BOT_TOKEN && PUBLIC_BASE_URL)
@@ -278,7 +334,7 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
     );
 
     await sendTelegram(
-      `<b>NEW REQUEST — FIRST REVIEW</b>\n\n` +
+      `<b>NEW REQUEST — STAGE 1 REVIEW</b>\n\n` +
       `<b>Reference:</b> ${escapeHtml(reference)}\n` +
       `<b>Website language:</b> ${language === "lg" ? "Luganda" : "English"}\n\n` +
       `The applicant has selected CONTINUE. Review the request:`,
@@ -308,12 +364,13 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
   }
 });
 
-/* CHECK APPLICATION STATUS */
+/* APPLICATION STATUS */
 
 app.get("/api/second-stage/:token", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT reference, status, second_stage_status, language
+      `SELECT reference, status, details_review_status,
+              purpose_review_status, second_stage_status, language
        FROM gdf_applications
        WHERE private_token_hash = $1`,
       [hashToken(req.params.token)]
@@ -332,7 +389,7 @@ app.get("/api/second-stage/:token", async (req, res) => {
       ok: true,
       reference: application.reference,
       status: application.status,
-      secondStageStatus: application.second_stage_status || "not_submitted",
+      ...statusForWebsite(application),
       language: application.language || "en"
     });
   } catch (error) {
@@ -341,14 +398,14 @@ app.get("/api/second-stage/:token", async (req, res) => {
   }
 });
 
-/* STAGE 2A: SAVE PERSONAL DETAILS */
+/* STAGE 2: SAVE PERSONAL DETAILS AND REQUEST ADMIN REVIEW */
 
 app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
   try {
     const tokenHash = hashToken(req.params.token);
 
     const found = await pool.query(
-      `SELECT id, reference, status, second_stage_status, language
+      `SELECT id, reference, status, details_review_status, language
        FROM gdf_applications
        WHERE private_token_hash = $1`,
       [tokenHash]
@@ -367,22 +424,14 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
     if (application.status !== "accepted") {
       return res.status(403).json({
         ok: false,
-        message: localized(
-          language,
-          "The first review must be accepted before continuing.",
-          "Okusaba kwo kulina okusooka kukkirizibwa nga tonnagenda mu maaso."
-        )
+        message: "The first review must be accepted before continuing."
       });
     }
 
-    if (application.second_stage_status) {
+    if (application.details_review_status) {
       return res.status(409).json({
         ok: false,
-        message: localized(
-          language,
-          "Your details have already been saved.",
-          "Ebikwata ku ggwe byamaze okuterekebwa."
-        )
+        message: "Your details have already been submitted for review."
       });
     }
 
@@ -401,11 +450,7 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
     ) {
       return res.status(400).json({
         ok: false,
-        message: localized(
-          language,
-          "Please check all required details. Applicants must be at least 18.",
-          "Kebera ebikwata ku ggwe byonna. Omusaba alina okuba nga wa myaka 18 oba okusingawo."
-        )
+        message: "Please check all required details. Applicants must be at least 18."
       });
     }
 
@@ -417,10 +462,10 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
            email = $4,
            current_job = $5,
            current_location = $6,
-           second_stage_status = 'details_saved'
+           details_review_status = 'submitted'
        WHERE id = $7
          AND status = 'accepted'
-         AND second_stage_status IS NULL
+         AND details_review_status IS NULL
        RETURNING id`,
       [
         fullName, phone, age, email || null,
@@ -431,7 +476,7 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
     if (!update.rowCount) {
       return res.status(409).json({
         ok: false,
-        message: "Details could not be saved. Please refresh and check your application status."
+        message: "Your details have already been submitted or cannot be updated."
       });
     }
 
@@ -440,30 +485,47 @@ app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
       "system",
       localized(
         language,
-        "Your personal details have been saved. Please select your purpose of support.",
-        "Ebikwata ku ggwe biterekeddwa. Londa ekigendererwa ky'oyagala obuyambi okukozesebwa."
+        "Your personal details have been submitted and are awaiting the second review.",
+        "Ebikwata ku ggwe biweereddwayo era birindiridde okwekebejjebwa okwokubiri."
       )
     );
 
+    const notification =
+      `<b>STAGE 2 REVIEW — PERSONAL DETAILS</b>\n\n` +
+      `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
+      `<b>Website language:</b> ${language === "lg" ? "Luganda" : "English"}\n` +
+      `<b>Full names:</b> ${escapeHtml(fullName)}\n` +
+      `<b>Phone:</b> ${escapeHtml(phone)}\n` +
+      `<b>Age:</b> ${age}\n` +
+      `<b>Email:</b> ${escapeHtml(email || "Not provided")}\n` +
+      `<b>Current job:</b> ${escapeHtml(currentJob)}\n` +
+      `<b>Current location:</b> ${escapeHtml(location)}\n\n` +
+      `Review the personal details. ACCEPT will unlock the purpose-selection page.`;
+
+    await sendTelegram(notification, {
+      reply_markup: {
+        inline_keyboard: [[
+          { text: "ACCEPT", callback_data: `stage2:accept:${application.id}` },
+          { text: "REJECT", callback_data: `stage2:reject:${application.id}` }
+        ]]
+      }
+    });
+
     res.json({
       ok: true,
-      nextStep: "purpose",
-      message: localized(
-        language,
-        "Your details have been saved. Please select your purpose of support.",
-        "Ebikwata ku ggwe biterekeddwa. Londa ekigendererwa ky'obuyambi."
-      )
+      nextStep: "details_review",
+      message: "Your details have been submitted for review."
     });
   } catch (error) {
-    console.error("Details saving error:", error);
+    console.error("Personal details review error:", error);
     res.status(500).json({
       ok: false,
-      message: "Unable to save your details. Please try again."
+      message: "Unable to submit your details for review. Please try again."
     });
   }
 });
 
-/* STAGE 2B: SAVE PURPOSE AND SEND SECOND REVIEW TO TELEGRAM */
+/* STAGE 3: SAVE PURPOSE AND REQUEST FINAL REVIEW */
 
 app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
   try {
@@ -480,7 +542,7 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
     const found = await pool.query(
       `SELECT id, reference, full_name, phone, age, email,
               current_job, current_location, status,
-              second_stage_status, language
+              details_review_status, purpose_review_status, language
        FROM gdf_applications
        WHERE private_token_hash = $1`,
       [tokenHash]
@@ -498,21 +560,30 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
 
     if (
       application.status !== "accepted" ||
-      application.second_stage_status !== "details_saved"
+      application.details_review_status !== "accepted"
     ) {
+      return res.status(403).json({
+        ok: false,
+        message: "Your personal details must be accepted before selecting a purpose."
+      });
+    }
+
+    if (application.purpose_review_status) {
       return res.status(409).json({
         ok: false,
-        message: "Your personal details must be saved before selecting a purpose."
+        message: "Your purpose has already been submitted for review."
       });
     }
 
     const update = await pool.query(
       `UPDATE gdf_applications
        SET purpose = $1,
+           purpose_review_status = 'submitted',
            second_stage_status = 'submitted'
        WHERE id = $2
          AND status = 'accepted'
-         AND second_stage_status = 'details_saved'
+         AND details_review_status = 'accepted'
+         AND purpose_review_status IS NULL
        RETURNING id`,
       [purpose, application.id]
     );
@@ -520,7 +591,7 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
     if (!update.rowCount) {
       return res.status(409).json({
         ok: false,
-        message: "Your purpose has already been submitted."
+        message: "Your purpose has already been submitted or cannot be updated."
       });
     }
 
@@ -529,14 +600,13 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
       "system",
       localized(
         language,
-        "Your personal details and selected purpose have been submitted for the second review.",
-        "Ebikwata ku ggwe n'ekigendererwa ky'olonze bisindikiddwa okwekebejjebwa okwokubiri."
+        "Your selected purpose has been submitted for the final review.",
+        "Ekigendererwa ky'olonze kisindikiddwa okwekebejjebwa okusembayo."
       )
     );
 
-    // Telegram review notification is always in English.
     const notification =
-      `<b>SECOND REVIEW REQUIRED</b>\n\n` +
+      `<b>STAGE 3 REVIEW — PURPOSE OF SUPPORT</b>\n\n` +
       `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
       `<b>Website language:</b> ${language === "lg" ? "Luganda" : "English"}\n` +
       `<b>Full names:</b> ${escapeHtml(application.full_name)}\n` +
@@ -545,25 +615,21 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
       `<b>Email:</b> ${escapeHtml(application.email || "Not provided")}\n` +
       `<b>Current job:</b> ${escapeHtml(application.current_job)}\n` +
       `<b>Current location:</b> ${escapeHtml(application.current_location)}\n` +
-      `<b>Purpose of support:</b> ${escapeHtml(purpose)}\n\n` +
-      `Please review the applicant's details and selected purpose:`;
+      `<b>Purpose:</b> ${escapeHtml(purpose)}\n\n` +
+      `Review the purpose and make the final decision:`;
 
     await sendTelegram(notification, {
       reply_markup: {
         inline_keyboard: [[
-          { text: "ACCEPT", callback_data: `stage2:accept:${application.id}` },
-          { text: "REJECT", callback_data: `stage2:reject:${application.id}` }
+          { text: "ACCEPT", callback_data: `stage3:accept:${application.id}` },
+          { text: "REJECT", callback_data: `stage3:reject:${application.id}` }
         ]]
       }
     });
 
     res.json({
       ok: true,
-      message: localized(
-        language,
-        "Your purpose has been submitted for the second review.",
-        "Ekigendererwa kyo kisindikiddwa okwekebejjebwa okwokubiri."
-      )
+      message: "Your purpose has been submitted for final review."
     });
   } catch (error) {
     console.error("Purpose submission error:", error);
@@ -574,12 +640,12 @@ app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
   }
 });
 
-/* CONVERSATION PAGE — AVAILABLE ONLY AFTER SECOND ACCEPT */
+/* CONVERSATION PAGE — AVAILABLE ONLY AFTER FINAL ACCEPT */
 
 app.get("/chat/:token", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT second_stage_status
+      `SELECT purpose_review_status
        FROM gdf_applications
        WHERE private_token_hash = $1`,
       [hashToken(req.params.token)]
@@ -589,7 +655,7 @@ app.get("/chat/:token", async (req, res) => {
       return res.status(404).send("Invalid application link.");
     }
 
-    if (result.rows[0].second_stage_status !== "accepted") {
+    if (result.rows[0].purpose_review_status !== "accepted") {
       return res.status(403).send("The conversation is not available yet.");
     }
 
@@ -603,7 +669,7 @@ app.get("/chat/:token", async (req, res) => {
 app.get("/api/chat/:token", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, reference, second_stage_status, language
+      `SELECT id, reference, purpose_review_status, language
        FROM gdf_applications
        WHERE private_token_hash = $1`,
       [hashToken(req.params.token)]
@@ -613,7 +679,7 @@ app.get("/api/chat/:token", async (req, res) => {
 
     const application = result.rows[0];
 
-    if (application.second_stage_status !== "accepted") {
+    if (application.purpose_review_status !== "accepted") {
       return res.status(403).json({
         ok: false,
         message: "The conversation is not available yet."
@@ -652,7 +718,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, reference, full_name, second_stage_status
+      `SELECT id, reference, full_name, purpose_review_status
        FROM gdf_applications
        WHERE private_token_hash = $1`,
       [hashToken(req.params.token)]
@@ -662,7 +728,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
 
     const application = result.rows[0];
 
-    if (application.second_stage_status !== "accepted") {
+    if (application.purpose_review_status !== "accepted") {
       return res.status(403).json({
         ok: false,
         message: "The conversation is not available yet."
@@ -731,7 +797,7 @@ app.post("/telegram/webhook", async (req, res) => {
       }
 
       const data = String(query.data || "");
-      const stageMatch = data.match(/^stage([12]):(accept|reject):([0-9a-f-]{36})$/i);
+      const stageMatch = data.match(/^stage([123]):(accept|reject):([0-9a-f-]{36})$/i);
 
       if (stageMatch) {
         const stage = stageMatch[1];
@@ -739,8 +805,10 @@ app.post("/telegram/webhook", async (req, res) => {
         const applicationId = stageMatch[3];
 
         const result = await pool.query(
-          `SELECT id, reference, status, second_stage_status, language
-           FROM gdf_applications WHERE id = $1`,
+          `SELECT id, reference, status, details_review_status,
+                  purpose_review_status, language
+           FROM gdf_applications
+           WHERE id = $1`,
           [applicationId]
         );
 
@@ -754,6 +822,7 @@ app.post("/telegram/webhook", async (req, res) => {
 
         const application = result.rows[0];
         const language = application.language || "en";
+        let changed;
 
         if (stage === "1") {
           if (application.status !== "received") {
@@ -764,7 +833,7 @@ app.post("/telegram/webhook", async (req, res) => {
             return;
           }
 
-          const changed = await pool.query(
+          changed = await pool.query(
             `UPDATE gdf_applications
              SET status = $1
              WHERE id = $2 AND status = 'received'
@@ -777,8 +846,8 @@ app.post("/telegram/webhook", async (req, res) => {
           const notice = accepted
             ? localized(
                 language,
-                "Your initial request has passed the first review. You may now complete the details form. This is not a guarantee of financial assistance.",
-                "Okusaba kwo kuyise mu kwekebejjebwa okusooka. Osobola kati okujjuza foomu y'ebikwata ku ggwe. Kino tekitegeeza nti ojja kufuna ssente."
+                "Your initial request has passed the first review. You may now complete the personal details form. This is not a guarantee of financial assistance.",
+                "Okusaba kwo kuyise mu kwekebejjebwa okusooka. Kati osobola okujjuza foomu y'ebikwata ku ggwe. Kino tekikakasa kufuna buyambi bwa ssente."
               )
             : localized(
                 language,
@@ -787,22 +856,25 @@ app.post("/telegram/webhook", async (req, res) => {
               );
 
           await addConversationMessage(applicationId, "system", notice);
-        } else {
+
+        } else if (stage === "2") {
           if (
             application.status !== "accepted" ||
-            application.second_stage_status !== "submitted"
+            application.details_review_status !== "submitted"
           ) {
             await telegram("answerCallbackQuery", {
               callback_query_id: query.id,
-              text: "These details are not awaiting review."
+              text: "Personal details are not awaiting review."
             });
             return;
           }
 
-          const changed = await pool.query(
+          changed = await pool.query(
             `UPDATE gdf_applications
-             SET second_stage_status = $1
-             WHERE id = $2 AND second_stage_status = 'submitted'
+             SET details_review_status = $1
+             WHERE id = $2
+               AND status = 'accepted'
+               AND details_review_status = 'submitted'
              RETURNING id`,
             [accepted ? "accepted" : "rejected", applicationId]
           );
@@ -812,13 +884,53 @@ app.post("/telegram/webhook", async (req, res) => {
           const notice = accepted
             ? localized(
                 language,
-                "Your details have passed the second review. The website conversation is now available. This does not guarantee payment.",
-                "Ebikwata ku ggwe biyise mu kwekebejjebwa okwokubiri. Kati osobola okukozesa ekifo eky'okwogera ku mukutu. Kino tekikakasa kusasulwa."
+                "Your personal details have been accepted. You may now select your purpose of support. This is not a funding award.",
+                "Ebikwata ku ggwe bikkiriziddwa. Kati osobola okulonda ekigendererwa ky'obuyambi. Kino si kirabo kya ssente."
               )
             : localized(
                 language,
-                "Your details were not accepted at the second review stage.",
+                "Your personal details were not accepted at the second review stage.",
                 "Ebikwata ku ggwe tebyakkiriziddwa mu kwekebejjebwa okwokubiri."
+              );
+
+          await addConversationMessage(applicationId, "system", notice);
+
+        } else if (stage === "3") {
+          if (
+            application.status !== "accepted" ||
+            application.details_review_status !== "accepted" ||
+            application.purpose_review_status !== "submitted"
+          ) {
+            await telegram("answerCallbackQuery", {
+              callback_query_id: query.id,
+              text: "The purpose is not awaiting final review."
+            });
+            return;
+          }
+
+          changed = await pool.query(
+            `UPDATE gdf_applications
+             SET purpose_review_status = $1,
+                 second_stage_status = $1
+             WHERE id = $2
+               AND details_review_status = 'accepted'
+               AND purpose_review_status = 'submitted'
+             RETURNING id`,
+            [accepted ? "accepted" : "rejected", applicationId]
+          );
+
+          if (!changed.rowCount) return;
+
+          const notice = accepted
+            ? localized(
+                language,
+                "Your application has passed the final review stage. The website conversation is now available. This decision does not guarantee payment or financial assistance.",
+                "Okusaba kwo kuyise mu kwekebejjebwa okusembayo. Kati osobola okukozesa ekifo eky'emboozi ku mukutu. Kino tekikakasa kusasulwa oba kufuna buyambi bwa ssente."
+              )
+            : localized(
+                language,
+                "Your application was not accepted at the final review stage.",
+                "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo."
               );
 
           await addConversationMessage(applicationId, "system", notice);
@@ -849,13 +961,13 @@ app.post("/telegram/webhook", async (req, res) => {
         const applicationId = data.slice(6);
 
         const result = await pool.query(
-          `SELECT id, reference, full_name, second_stage_status
+          `SELECT id, reference, full_name, purpose_review_status
            FROM gdf_applications WHERE id = $1`,
           [applicationId]
         );
 
         if (!result.rowCount ||
-            result.rows[0].second_stage_status !== "accepted") {
+            result.rows[0].purpose_review_status !== "accepted") {
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
             text: "Conversation is not available."
@@ -897,13 +1009,13 @@ app.post("/telegram/webhook", async (req, res) => {
         }
 
         const appResult = await pool.query(
-          `SELECT id, reference, second_stage_status
+          `SELECT id, reference, purpose_review_status
            FROM gdf_applications WHERE id = $1`,
           [applicationId]
         );
 
         if (!appResult.rowCount ||
-            appResult.rows[0].second_stage_status !== "accepted") {
+            appResult.rows[0].purpose_review_status !== "accepted") {
           replyDrafts.delete(draftKey);
           await telegram("answerCallbackQuery", {
             callback_query_id: query.id,
@@ -957,13 +1069,13 @@ app.post("/telegram/webhook", async (req, res) => {
       }
 
       const result = await pool.query(
-        `SELECT reference, second_stage_status
+        `SELECT reference, purpose_review_status
          FROM gdf_applications WHERE id = $1`,
         [applicationId]
       );
 
       if (!result.rowCount ||
-          result.rows[0].second_stage_status !== "accepted") {
+          result.rows[0].purpose_review_status !== "accepted") {
         activeApplications.delete(chatId);
         await telegram("sendMessage", {
           chat_id: chatId,
@@ -982,8 +1094,8 @@ app.post("/telegram/webhook", async (req, res) => {
             {
               text: "SEND TO WEBSITE",
               callback_data: `deliver:web:${applicationId}`
-            }]
-          ]
+            }
+          ]]
         }
       });
 
