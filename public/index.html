@@ -3,422 +3,645 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12345a">
 <title>GIVE DIRECT SERVICE PROMOTION - Uganda</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f2f5f9;color:#243247}
-header{background:#12345a;color:white;padding:25px 15px;text-align:center}
-header h1{font-size:22px;margin:0 0 8px}
-header p{margin:5px;font-size:14px}
-.container{max-width:520px;margin:22px auto;padding:0 14px}
-.card{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 14px #00000012}
-h2{font-size:20px;margin-top:0;color:#12345a}
-.notice{background:#fff6df;padding:12px;border-radius:7px;font-size:12px;line-height:1.5;margin-bottom:17px}
-.welcome{line-height:1.7;font-size:15px}
-.welcome h2{text-align:center}
-label{display:block;font-weight:bold;font-size:14px;margin:14px 0 6px}
-input{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:7px;font-size:15px;background:white}
-button{width:100%;padding:14px;border:0;border-radius:7px;background:#12345a;color:white;font-size:16px;font-weight:bold;margin-top:18px;cursor:pointer}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f2f5f9;
+  color:#243247;
+}
+header{
+  background:#12345a;
+  color:white;
+  text-align:center;
+  padding:25px 15px;
+}
+header h1{font-size:22px;margin:0}
+header p{margin:8px 0 0;font-size:14px}
+.container{
+  width:100%;
+  max-width:520px;
+  margin:25px auto;
+  padding:0 15px;
+}
+.card{
+  background:white;
+  border-radius:14px;
+  padding:23px;
+  box-shadow:0 4px 18px rgba(0,0,0,.08);
+}
+h2{color:#12345a;font-size:21px;margin-top:0}
+p{line-height:1.6}
+label{
+  display:block;
+  font-weight:bold;
+  margin:15px 0 7px;
+}
+input,select{
+  width:100%;
+  padding:13px;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  font-size:16px;
+  background:white;
+}
+button{
+  width:100%;
+  border:0;
+  border-radius:9px;
+  background:#12345a;
+  color:white;
+  padding:15px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+  margin-top:20px;
+}
 button:disabled{opacity:.6}
-.secondary{background:#667085}
-.status{font-size:14px;margin-top:12px;line-height:1.5}
-.error{color:#b42318}
-.success{color:#087443}
-.small{font-size:12px;color:#667085;line-height:1.5}
+button.secondary{background:#64748b}
 .hidden{display:none!important}
-.spinner{display:inline-block;width:16px;height:16px;border:2px solid #ffffff70;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+.notice{
+  background:#fff8e6;
+  border-left:4px solid #d69e22;
+  padding:12px;
+  font-size:12px;
+  line-height:1.5;
+  margin-top:18px;
+}
+.status{text-align:center;padding:30px 10px}
+.spinner{
+  width:55px;
+  height:55px;
+  border:6px solid #dce5ef;
+  border-top:6px solid #12345a;
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+  margin:10px auto 25px;
+}
 @keyframes spin{to{transform:rotate(360deg)}}
-#messages{height:280px;overflow-y:auto;background:#f4f6f9;border-radius:8px;padding:12px;margin:15px 0}
-.msg{padding:10px 12px;border-radius:9px;margin:8px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-.customer{background:#dcecff;margin-left:15%}
-.admin{background:white;border:1px solid #e1e5eb;margin-right:10%}
-.msg small{display:block;color:#667085;font-size:10px;margin-top:5px}
-.chatrow{display:flex;gap:8px}
-.chatrow input{min-width:0}
-.chatrow button{width:85px;margin:0;padding:10px}
-footer{text-align:center;color:#667085;font-size:11px;padding:20px}
+.status h2{margin-bottom:8px}
+.status p{color:#526174}
+.error{
+  color:#b42318;
+  background:#fff0ef;
+  padding:12px;
+  border-radius:8px;
+  margin-top:12px;
+  display:none;
+}
+.success{
+  color:#176b3a;
+  background:#eaf8ef;
+  padding:12px;
+  border-radius:8px;
+  margin-top:12px;
+}
+footer{
+  text-align:center;
+  color:#64748b;
+  font-size:12px;
+  padding:20px;
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h1>GIVE DIRECT SERVICE PROMOTION</h1>
-<p>Uganda Applicant Portal</p>
+  <h1>GIVE DIRECT SERVICE PROMOTION</h1>
+  <p id="headerCountry">UGANDA 🇺🇬</p>
 </header>
 
 <div class="container">
 
-<section class="card" id="welcomeSection">
-<div class="welcome">
-<h2>Welcome!</h2>
-<p><strong>Greetings, and thank you for visiting our application platform.</strong></p>
-<p>Our programme considers applications through a review process. Applicants may be asked to provide additional information before a decision is made.</p>
-<p>Please continue if you wish to begin your application.</p>
+  <!-- WELCOME PAGE -->
+  <section id="welcome" class="card">
+    <h2 id="welcomeTitle">Welcome to GIVE DIRECT SERVICE PROMOTION 💥</h2>
+
+    <p id="welcomeIntro">
+      Thank you for your interest in our programme.
+    </p>
+
+    <p><strong id="supportHeading">OUR PROGRAMME SUPPORT MAY INCLUDE:</strong></p>
+
+    <ol id="supportList">
+      <li>Voluntary contributions.</li>
+      <li>Non-governmental organisations.</li>
+      <li>Intergovernmental organisations.</li>
+      <li>Foundations and individuals.</li>
+      <li>Private and other supporting partners.</li>
+    </ol>
+
+    <p id="welcomeClosing">
+      We welcome your interest. Please continue to begin the application review process.
+    </p>
+
+    <label id="languageLabel" for="language">Choose your preferred language</label>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="lg">Luganda</option>
+    </select>
+
+    <button id="continueButton" onclick="startApplication()">
+      CONTINUE
+    </button>
+
+    <div class="notice" id="independentNotice">
+      This is an independent platform. It is not affiliated with the international GiveDirectly organisation or any government agency. Submitting a request does not guarantee financial assistance. Please review the programme information carefully before sharing personal details.
+    </div>
+  </section>
+
+  <!-- FIRST REVIEW WAITING PAGE -->
+  <section id="firstWaiting" class="card hidden">
+    <div class="status">
+      <div class="spinner"></div>
+      <h2 id="firstWaitingTitle">Please wait</h2>
+      <p id="firstWaitingText">
+        Your request has been sent for review. Please keep this page open while you wait for a decision.
+      </p>
+      <p><strong id="referenceLabel">Reference:</strong> <span id="referenceOne"></span></p>
+    </div>
+  </section>
+
+  <!-- FIRST REJECTION -->
+  <section id="firstRejected" class="card hidden">
+    <div class="status">
+      <h2 id="firstRejectedTitle">Request not accepted</h2>
+      <p id="firstRejectedText">Your request was not accepted at the first review stage.</p>
+      <p><strong id="referenceLabelRejected">Reference:</strong> <span id="referenceTwo"></span></p>
+    </div>
+  </section>
+
+  <!-- DETAILS FORM -->
+  <section id="detailsPage" class="card hidden">
+    <h2 id="detailsTitle">Welcome to the next step</h2>
+    <p id="detailsIntro">
+      Your initial request has passed the first review. Please provide the following details accurately.
+    </p>
+
+    <form id="detailsForm">
+      <label id="nameLabel" for="fullName">1. Full names</label>
+      <input id="fullName" name="fullName" maxlength="150" required autocomplete="name">
+
+      <label id="phoneLabel" for="phone">2. Phone number</label>
+      <input id="phone" name="phone" type="tel" placeholder="+256 7XXXXXXXX" required autocomplete="tel">
+
+      <label id="ageLabel" for="age">3. Age</label>
+      <input id="age" name="age" type="number" min="18" max="120" required>
+
+      <label id="emailLabel" for="email">4. Email address</label>
+      <input id="email" name="email" type="email" maxlength="200" autocomplete="email">
+
+      <label id="jobLabel" for="currentJob">5. Current job</label>
+      <input id="currentJob" name="currentJob" maxlength="150" required>
+
+      <label id="locationLabel" for="location">6. Current location</label>
+      <input id="location" name="location" maxlength="150" required>
+
+      <button id="submitDetailsButton" type="submit">SUBMIT DETAILS</button>
+      <div id="detailsError" class="error"></div>
+    </form>
+
+    <div class="notice" id="detailsPrivacyNotice">
+      Your information will be used for this application review. Do not provide passwords, mobile money PINs, one-time codes or payment details.
+    </div>
+  </section>
+
+  <!-- SECOND REVIEW WAITING PAGE -->
+  <section id="secondWaiting" class="card hidden">
+    <div class="status">
+      <div class="spinner"></div>
+      <h2 id="secondWaitingTitle">Details submitted</h2>
+      <p id="secondWaitingText">
+        Your details have been submitted and are awaiting the second review. Please keep this page open.
+      </p>
+      <p><strong id="secondReferenceLabel">Reference:</strong> <span id="referenceThree"></span></p>
+    </div>
+  </section>
+
+  <!-- SECOND REJECTION -->
+  <section id="secondRejected" class="card hidden">
+    <div class="status">
+      <h2 id="secondRejectedTitle">Details not accepted</h2>
+      <p id="secondRejectedText">Your details were not accepted at the second review stage.</p>
+      <p><strong id="fourthReferenceLabel">Reference:</strong> <span id="referenceFour"></span></p>
+    </div>
+  </section>
+
+  <!-- FINAL ACCEPTANCE / CONVERSATION -->
+  <section id="conversationReady" class="card hidden">
+    <div class="status">
+      <h2 id="finalTitle">Review completed</h2>
+      <p id="finalText">
+        Your details have passed the second review. You may now continue to the website conversation.
+      </p>
+      <p><strong id="finalReferenceLabel">Reference:</strong> <span id="referenceFive"></span></p>
+      <button id="conversationButton" onclick="openConversation()">
+        OPEN CONVERSATION
+      </button>
+    </div>
+  </section>
+
+  <div id="generalError" class="error"></div>
+
 </div>
-<div class="notice">
-This is an independently operated application platform. It is not affiliated with the international GiveDirectly organisation or any government agency. Applications are subject to review and do not guarantee financial assistance.
-</div>
-<button id="continueButton" type="button">Continue</button>
-</section>
 
-<section class="card hidden" id="applicationSection">
-<h2>Initial Application</h2>
-<p class="small">Please provide accurate information. Your application will be sent for preliminary review.</p>
-<form id="applicationForm">
-<label>Full Names</label>
-<input name="fullName" required maxlength="150" placeholder="Enter your full names">
-
-<label>Phone Number</label>
-<input name="phone" type="tel" required placeholder="+256 7XXXXXXXX">
-
-<label>District</label>
-<input name="district" required maxlength="120" placeholder="Enter your district">
-
-<label>Amount Requested (UGX)</label>
-<input name="amount" type="number" min="1" required placeholder="Enter amount">
-
-<label>Current Occupation</label>
-<input name="occupation" required maxlength="150" placeholder="Enter your occupation">
-
-<button id="submitButton" type="submit">Submit Application</button>
-</form>
-<div id="applicationMessage" class="status" role="status"></div>
-</section>
-
-<section class="card hidden" id="waitingSection">
-<h2>Application Received</h2>
-<p>Your application has been submitted successfully.</p>
-<p id="waitingText" class="status">Your application is awaiting preliminary review. Please wait for the administrator's decision.</p>
-</section>
-
-<section class="card hidden" id="detailsSection">
-<h2>Additional Applicant Details</h2>
-<div class="notice">
-Your initial application has passed preliminary review. Please provide the following information for the next stage of assessment. This does not guarantee financial assistance.
-</div>
-
-<form id="detailsForm">
-<label>Full Names</label>
-<input name="fullName" required maxlength="150" placeholder="Enter your full names">
-
-<label>Phone Number</label>
-<input name="phone" type="tel" required placeholder="+256 7XXXXXXXX">
-
-<label>Age</label>
-<input name="age" type="number" required min="18" max="120" placeholder="Enter your age">
-
-<label>Email Address (optional)</label>
-<input name="email" type="email" maxlength="200" placeholder="Enter your email">
-
-<label>Current Job</label>
-<input name="currentJob" required maxlength="150" placeholder="Enter your current job">
-
-<label>Current Location</label>
-<input name="location" required maxlength="150" placeholder="Enter your district or location">
-
-<button id="detailsButton" type="submit">Submit Details</button>
-</form>
-<div id="detailsMessage" class="status" role="status"></div>
-</section>
-
-<section class="card hidden" id="secondWaitingSection">
-<h2>Details Submitted</h2>
-<p id="secondWaitingText" class="status">Your additional details have been submitted and are awaiting review.</p>
-</section>
-
-<section class="card hidden" id="chatSection">
-<h2>Application Conversation</h2>
-<p class="small" id="reference"></p>
-<div id="messages" aria-live="polite"></div>
-<p id="chatStatus" class="small">Conversation ready.</p>
-<form id="chatForm" class="chatrow">
-<input id="chatInput" required maxlength="10000" placeholder="Type your message">
-<button id="sendButton" type="submit">Send</button>
-</form>
-</section>
-
-</div>
-
-<footer>Uganda Applicant Portal</footer>
+<footer id="footerText">
+  GIVE DIRECT SERVICE PROMOTION · Uganda
+</footer>
 
 <script>
 "use strict";
 
+const translations = {
+  en: {
+    welcomeTitle: "Welcome to GIVE DIRECT SERVICE PROMOTION 💥",
+    welcomeIntro: "Thank you for your interest in our programme.",
+    supportHeading: "OUR PROGRAMME SUPPORT MAY INCLUDE:",
+    supportList: [
+      "Voluntary contributions.",
+      "Non-governmental organisations.",
+      "Intergovernmental organisations.",
+      "Foundations and individuals.",
+      "Private and other supporting partners."
+    ],
+    welcomeClosing: "We welcome your interest. Please continue to begin the application review process.",
+    languageLabel: "Choose your preferred language",
+    continueButton: "CONTINUE",
+    notice: "This is an independent platform. It is not affiliated with the international GiveDirectly organisation or any government agency. Submitting a request does not guarantee financial assistance. Please review the programme information carefully before sharing personal details.",
+    firstWaitingTitle: "Please wait",
+    firstWaitingText: "Your request has been sent for review. Please keep this page open while you wait for a decision.",
+    reference: "Reference:",
+    firstRejectedTitle: "Request not accepted",
+    firstRejectedText: "Your request was not accepted at the first review stage.",
+    detailsTitle: "Welcome to the next step",
+    detailsIntro: "Your initial request has passed the first review. Please provide the following details accurately.",
+    nameLabel: "1. Full names",
+    phoneLabel: "2. Phone number",
+    ageLabel: "3. Age",
+    emailLabel: "4. Email address",
+    jobLabel: "5. Current job",
+    locationLabel: "6. Current location",
+    submitDetailsButton: "SUBMIT DETAILS",
+    privacyNotice: "Your information will be used for this application review. Do not provide passwords, mobile money PINs, one-time codes or payment details.",
+    secondWaitingTitle: "Details submitted",
+    secondWaitingText: "Your details have been submitted and are awaiting the second review. Please keep this page open.",
+    secondRejectedTitle: "Details not accepted",
+    secondRejectedText: "Your details were not accepted at the second review stage.",
+    finalTitle: "Review completed",
+    finalText: "Your details have passed the second review. You may now continue to the website conversation. This does not guarantee financial assistance.",
+    conversationButton: "OPEN CONVERSATION",
+    footer: "GIVE DIRECT SERVICE PROMOTION · Uganda",
+    phonePlaceholder: "+256 7XXXXXXXX",
+    errors: {
+      submit: "Unable to send your request. Please try again.",
+      details: "Please check your details and try again.",
+      connection: "Connection problem. Retrying automatically.",
+      notFound: "Application could not be found. Please contact the administrator."
+    }
+  },
+
+  lg: {
+    welcomeTitle: "Tukwaniriziddwa ku GIVE DIRECT SERVICE PROMOTION 💥",
+    welcomeIntro: "Webaza olw'okwagalira mu pulogulaamu yaffe.",
+    supportHeading: "ENKOLA Z'OKUWAGIRA PULOGULAAMU ZINO ZIYINZA OKUBAAMU:",
+    supportList: [
+      "Ebirabo eby'okweyagalira.",
+      "Ebitongole ebitali bya gavumenti.",
+      "Ebitongole ebikola wakati wa gavumenti ez'enjawulo.",
+      "Foundation n'abantu ssekinnoomu.",
+      "Ebitongole by'obwannannyini n'abawagizi abalala."
+    ],
+    welcomeClosing: "Tusiimye okuba nti oyagala okumanya ebisingawo. Nyiga wansi okutandika enkola y'okwekenneenya okusaba kwo.",
+    languageLabel: "Londa olulimi lw'oyagala",
+    continueButton: "WEYONGEREYO",
+    notice: "Kino kye kifo ekyetongodde. Tekikwatagana na kibiina kya nsi yonna ekiyitibwa GiveDirectly oba ekitongole kya gavumenti. Okusaba tekukakasa kufuna buyambi bwa ssente. Soma ebikwata ku pulogulaamu bulungi nga tonnawaayo bikwata ku ggwe.",
+    firstWaitingTitle: "Nsaba olinde",
+    firstWaitingText: "Okusaba kwo kusindikiddwa okwekebejjebwa. Nsaba oleme kuggalawo omuko ng'olindirira okusalawo.",
+    reference: "Namba y'okusaba:",
+    firstRejectedTitle: "Okusaba tekukkiriziddwa",
+    firstRejectedText: "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusooka.",
+    detailsTitle: "Tukwanirizza ku mutendera oguddako",
+    detailsIntro: "Okusaba kwo kuyise mu kwekebejjebwa okusooka. Jjuza ebikwata ku ggwe wammanga mu butuufu.",
+    nameLabel: "1. Amannya go gonna",
+    phoneLabel: "2. Namba ya ssimu",
+    ageLabel: "3. Emyaka",
+    emailLabel: "4. Endagiriro ya email",
+    jobLabel: "5. Omulimu gw'okola kati",
+    locationLabel: "6. Ekifo gy'obeera",
+    submitDetailsButton: "SIINDIKA EBKWATA KU GWE",
+    privacyNotice: "Ebikwata ku ggwe bijja kukozesebwa mu kwekebejja okusaba kuno. Towangaayo password, PIN ya mobile money, koodi ey'ekiseera oba ebikwata ku kusasula.",
+    secondWaitingTitle: "Ebikwata ku ggwe bisindikiddwa",
+    secondWaitingText: "Ebikwata ku ggwe bisindikiddwa era birindiridde okwekebejjebwa okwokubiri. Nsaba oleme kuggalawo omuko.",
+    secondRejectedTitle: "Ebikwata ku ggwe tebyakkiriziddwa",
+    secondRejectedText: "Ebikwata ku ggwe tebyakkiriziddwa mu kwekebejjebwa okwokubiri.",
+    finalTitle: "Okwekebejjebwa kuwedde",
+    finalText: "Ebikwata ku ggwe biyise mu kwekebejjebwa okwokubiri. Kati osobola okugenda mu kifo eky'okwogeramu ku mukutu. Kino tekikakasa nti ojja kufuna buyambi bwa ssente.",
+    conversationButton: "GULAWO EKIFO EKY'OKWOGERAMU",
+    footer: "GIVE DIRECT SERVICE PROMOTION · Uganda",
+    phonePlaceholder: "+256 7XXXXXXXX",
+    errors: {
+      submit: "Tekisobose kusindika kusaba kwo. Ddamu ogezeeko.",
+      details: "Kebera ebikwata ku ggwe oddemu ogezeeko.",
+      connection: "Waliwo ekizibu ku yintaneeti. Tugezaako nate.",
+      notFound: "Okusaba tekusangiddwa. Tukusaba otuukirire omuddukanya wa pulogulaamu."
+    }
+  }
+};
+
+let language = sessionStorage.getItem("gdf_language") || "en";
+let conversationToken = sessionStorage.getItem("gdf_token") || "";
+let currentReference = sessionStorage.getItem("gdf_reference") || "";
+let checking = false;
+
 const $ = id => document.getElementById(id);
 
-const sections = [
-"welcomeSection",
-"applicationSection",
-"waitingSection",
-"detailsSection",
-"secondWaitingSection",
-"chatSection"
-];
+function showOnly(id) {
+  [
+    "welcome",
+    "firstWaiting",
+    "firstRejected",
+    "detailsPage",
+    "secondWaiting",
+    "secondRejected",
+    "conversationReady"
+  ].forEach(section => $(section).classList.add("hidden"));
 
-function showSection(id) {
-  sections.forEach(name => $(name).classList.toggle("hidden", name !== id));
+  $(id).classList.remove("hidden");
+  $("generalError").style.display = "none";
+  window.scrollTo(0, 0);
 }
 
-let token = sessionStorage.getItem("gdf_chat_token") || "";
-let reference = sessionStorage.getItem("gdf_reference") || "";
-let pollTimer = null;
-let lastStatus = "";
+function applyLanguage() {
+  const t = translations[language];
 
-function extractToken(result) {
-  if (result.conversationToken) return result.conversationToken;
+  document.documentElement.lang = language === "lg" ? "lg" : "en";
+  $("language").value = language;
 
-  const link = result.privateLink || result.chatUrl || result.privateUrl;
-  if (link) {
-    try {
-      return new URL(link, location.origin).pathname.split("/").filter(Boolean).pop();
-    } catch (_) {}
-  }
-  return "";
+  $("welcomeTitle").textContent = t.welcomeTitle;
+  $("welcomeIntro").textContent = t.welcomeIntro;
+  $("supportHeading").textContent = t.supportHeading;
+
+  $("supportList").innerHTML = "";
+  t.supportList.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    $("supportList").appendChild(li);
+  });
+
+  $("welcomeClosing").textContent = t.welcomeClosing;
+  $("languageLabel").textContent = t.languageLabel;
+  $("continueButton").textContent = t.continueButton;
+  $("independentNotice").textContent = t.notice;
+
+  $("firstWaitingTitle").textContent = t.firstWaitingTitle;
+  $("firstWaitingText").textContent = t.firstWaitingText;
+  $("referenceLabel").textContent = t.reference;
+  $("referenceLabelRejected").textContent = t.reference;
+
+  $("firstRejectedTitle").textContent = t.firstRejectedTitle;
+  $("firstRejectedText").textContent = t.firstRejectedText;
+
+  $("detailsTitle").textContent = t.detailsTitle;
+  $("detailsIntro").textContent = t.detailsIntro;
+  $("nameLabel").textContent = t.nameLabel;
+  $("phoneLabel").textContent = t.phoneLabel;
+  $("ageLabel").textContent = t.ageLabel;
+  $("emailLabel").textContent = t.emailLabel;
+  $("jobLabel").textContent = t.jobLabel;
+  $("locationLabel").textContent = t.locationLabel;
+  $("submitDetailsButton").textContent = t.submitDetailsButton;
+  $("detailsPrivacyNotice").textContent = t.privacyNotice;
+  $("phone").placeholder = t.phonePlaceholder;
+
+  $("secondWaitingTitle").textContent = t.secondWaitingTitle;
+  $("secondWaitingText").textContent = t.secondWaitingText;
+  $("secondReferenceLabel").textContent = t.reference;
+
+  $("secondRejectedTitle").textContent = t.secondRejectedTitle;
+  $("secondRejectedText").textContent = t.secondRejectedText;
+  $("fourthReferenceLabel").textContent = t.reference;
+
+  $("finalTitle").textContent = t.finalTitle;
+  $("finalText").textContent = t.finalText;
+  $("finalReferenceLabel").textContent = t.reference;
+  $("conversationButton").textContent = t.conversationButton;
+  $("footerText").textContent = t.footer;
 }
 
-function setBusy(button, busy, label) {
-  button.disabled = busy;
-  button.innerHTML = busy
-    ? '<span class="spinner"></span>Please wait...'
-    : label;
-}
-
-async function api(path, options) {
-  const response = await fetch(path, options);
-  const result = await response.json();
-  if (!response.ok) {
-    throw new Error(result.message || "Request failed. Please try again.");
-  }
-  return result;
-}
-
-function addMessage(item) {
-  const bubble = document.createElement("div");
-  bubble.className = "msg " + (item.sender === "customer" ? "customer" : "admin");
-
-  const sender = document.createElement("strong");
-  sender.textContent = item.sender === "customer" ? "You" :
-    item.sender === "admin" ? "Administrator" : "Application update";
-
-  const content = document.createElement("div");
-  content.textContent = item.message || "";
-
-  const time = document.createElement("small");
-  if (item.created_at) {
-    const date = new Date(item.created_at);
-    time.textContent = isNaN(date.getTime()) ? "" : date.toLocaleString();
-  }
-
-  bubble.append(sender, content, time);
-  $("messages").appendChild(bubble);
-}
-
-async function loadMessages() {
-  if (!token) return;
-
-  try {
-    const data = await api("/api/chat/" + encodeURIComponent(token));
-
-    $("messages").replaceChildren();
-    (data.messages || []).forEach(addMessage);
-    $("messages").scrollTop = $("messages").scrollHeight;
-
-    if (data.reference) {
-      reference = data.reference;
-      sessionStorage.setItem("gdf_reference", reference);
-      $("reference").textContent = "Application reference: " + reference;
-    }
-
-    updateStatus(data.status, data.secondStageStatus);
-    $("chatStatus").textContent = "Conversation updated.";
-  } catch (error) {
-    $("chatStatus").textContent = error.message;
-  }
-}
-
-function updateStatus(status, secondStatus) {
-  if (status === "rejected") {
-    showSection("chatSection");
-    return;
-  }
-
-  if (status === "accepted" &&
-      (!secondStatus || secondStatus === "not_submitted")) {
-    showSection("detailsSection");
-    return;
-  }
-
-  if (status === "accepted" && secondStatus === "submitted") {
-    showSection("secondWaitingSection");
-    $("secondWaitingText").textContent =
-      "Your additional details have been submitted and are awaiting the second review.";
-    return;
-  }
-
-  if (status === "accepted" && secondStatus === "accepted") {
-    showSection("chatSection");
-    return;
-  }
-
-  if (status === "accepted" && secondStatus === "rejected") {
-    showSection("chatSection");
-    return;
-  }
-
-  if (status === "received") {
-    showSection("waitingSection");
-    return;
-  }
-
-  showSection("chatSection");
-}
-
-async function refreshStatus() {
-  if (!token) return;
-
-  try {
-    const data = await api("/api/second-stage/" + encodeURIComponent(token));
-    updateStatus(data.status, data.secondStageStatus);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-$("continueButton").addEventListener("click", () => {
-  showSection("applicationSection");
+$("language").addEventListener("change", event => {
+  language = event.target.value === "lg" ? "lg" : "en";
+  sessionStorage.setItem("gdf_language", language);
+  applyLanguage();
 });
 
-$("applicationForm").addEventListener("submit", async event => {
-  event.preventDefault();
+function setReferences(reference) {
+  currentReference = reference || currentReference;
+  [
+    "referenceOne",
+    "referenceTwo",
+    "referenceThree",
+    "referenceFour",
+    "referenceFive"
+  ].forEach(id => {
+    $(id).textContent = currentReference;
+  });
+  sessionStorage.setItem("gdf_reference", currentReference);
+}
 
-  const form = event.currentTarget;
-  const button = $("submitButton");
-  $("applicationMessage").textContent = "";
-  setBusy(button, true, "Submit Application");
+function showGeneralError(message) {
+  $("generalError").textContent = message;
+  $("generalError").style.display = "block";
+}
 
-  const data = {
-    fullName: form.fullName.value.trim(),
-    phone: form.phone.value.trim(),
-    district: form.district.value.trim(),
-    amount: form.amount.value,
-    occupation: form.occupation.value.trim()
-  };
+async function startApplication() {
+  language = $("language").value === "lg" ? "lg" : "en";
+  sessionStorage.setItem("gdf_language", language);
+  applyLanguage();
+
+  $("continueButton").disabled = true;
+  showOnly("firstWaiting");
 
   try {
-    const result = await api("/api/applications", {
+    const response = await fetch("/api/applications", {
       method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify(data)
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language })
     });
 
-    token = extractToken(result);
-    if (!token) throw new Error("Application received but the private conversation could not be opened.");
+    const data = await response.json();
 
-    reference = result.reference || "";
-    sessionStorage.setItem("gdf_chat_token", token);
-    sessionStorage.setItem("gdf_reference", reference);
+    if (!response.ok || !data.ok) {
+      throw new Error(data.message || translations[language].errors.submit);
+    }
 
-    form.reset();
-    showSection("waitingSection");
-    $("waitingText").textContent =
-      "Your application has been submitted. Please wait for the administrator's preliminary review.";
-    await loadMessages();
+    conversationToken = data.conversationToken;
+    sessionStorage.setItem("gdf_token", conversationToken);
+    setReferences(data.reference);
 
+    await checkApplicationStatus();
   } catch (error) {
-    $("applicationMessage").textContent = error.message;
-    $("applicationMessage").className = "status error";
-    setBusy(button, false, "Submit Application");
+    showOnly("welcome");
+    showGeneralError(error.message || translations[language].errors.submit);
+  } finally {
+    $("continueButton").disabled = false;
   }
-});
+}
+
+async function checkApplicationStatus() {
+  if (!conversationToken || checking) return;
+
+  checking = true;
+
+  try {
+    const response = await fetch(
+      "/api/second-stage/" + encodeURIComponent(conversationToken),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("Status check failed");
+    }
+
+    const data = await response.json();
+
+    if (!data.ok) throw new Error("Status check failed");
+
+    language = data.language === "lg" ? "lg" : "en";
+    sessionStorage.setItem("gdf_language", language);
+    applyLanguage();
+    setReferences(data.reference);
+
+    if (data.status === "rejected") {
+      showOnly("firstRejected");
+      return;
+    }
+
+    if (data.status !== "accepted") {
+      showOnly("firstWaiting");
+      return;
+    }
+
+    if (
+      data.secondStageStatus === "not_submitted" ||
+      !data.secondStageStatus
+    ) {
+      showOnly("detailsPage");
+      return;
+    }
+
+    if (data.secondStageStatus === "submitted") {
+      showOnly("secondWaiting");
+      return;
+    }
+
+    if (data.secondStageStatus === "rejected") {
+      showOnly("secondRejected");
+      return;
+    }
+
+    if (data.secondStageStatus === "accepted") {
+      showOnly("conversationReady");
+      return;
+    }
+  } catch (error) {
+    console.error("Status check:", error);
+    showGeneralError(translations[language].errors.connection);
+  } finally {
+    checking = false;
+  }
+}
 
 $("detailsForm").addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!token) return;
+  if (!conversationToken) {
+    showGeneralError(translations[language].errors.notFound);
+    return;
+  }
 
-  const form = event.currentTarget;
-  const button = $("detailsButton");
-  $("detailsMessage").textContent = "";
-  setBusy(button, true, "Submit Details");
+  const button = $("submitDetailsButton");
+  const errorBox = $("detailsError");
+  button.disabled = true;
+  errorBox.style.display = "none";
 
-  const data = {
-    fullName: form.fullName.value.trim(),
-    phone: form.phone.value.trim(),
-    age: form.age.value,
-    email: form.email.value.trim(),
-    currentJob: form.currentJob.value.trim(),
-    location: form.location.value.trim()
+  const payload = {
+    fullName: $("fullName").value,
+    phone: $("phone").value,
+    age: $("age").value,
+    email: $("email").value,
+    currentJob: $("currentJob").value,
+    location: $("location").value
   };
 
   try {
-    const result = await api(
-      "/api/second-stage/" + encodeURIComponent(token),
+    const response = await fetch(
+      "/api/second-stage/" + encodeURIComponent(conversationToken),
       {
         method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify(data)
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
       }
     );
 
-    form.reset();
-    showSection("secondWaitingSection");
-    $("secondWaitingText").textContent = result.message;
-    await loadMessages();
+    const data = await response.json();
 
+    if (!response.ok || !data.ok) {
+      throw new Error(data.message || translations[language].errors.details);
+    }
+
+    showOnly("secondWaiting");
+    await checkApplicationStatus();
   } catch (error) {
-    $("detailsMessage").textContent = error.message;
-    $("detailsMessage").className = "status error";
-    setBusy(button, false, "Submit Details");
-  }
-});
-
-$("chatForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const message = $("chatInput").value.trim();
-  if (!message || !token) return;
-
-  const button = $("sendButton");
-  button.disabled = true;
-  $("chatStatus").textContent = "Sending...";
-
-  try {
-    await api("/api/chat/" + encodeURIComponent(token), {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({message})
-    });
-
-    $("chatInput").value = "";
-    await loadMessages();
-    $("chatStatus").textContent = "Message sent.";
-  } catch (error) {
-    $("chatStatus").textContent = error.message;
+    errorBox.textContent = error.message || translations[language].errors.details;
+    errorBox.style.display = "block";
   } finally {
     button.disabled = false;
   }
 });
 
-async function start() {
-  if (!token) {
-    showSection("welcomeSection");
+function openConversation() {
+  if (!conversationToken) return;
+
+  window.location.href =
+    "/chat/" + encodeURIComponent(conversationToken);
+}
+
+/* Restore the correct stage if the applicant refreshes the page. */
+
+async function restoreApplication() {
+  applyLanguage();
+
+  if (!conversationToken) {
+    showOnly("welcome");
     return;
   }
 
-  showSection("waitingSection");
-  await loadMessages();
-  await refreshStatus();
+  showOnly("firstWaiting");
+  await checkApplicationStatus();
 
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(async () => {
-    await loadMessages();
-    await refreshStatus();
+  // Continue checking until the application reaches a final stage.
+  window.setInterval(async () => {
+    if (!conversationToken) return;
+
+    const currentVisible = [
+      "firstWaiting",
+      "secondWaiting"
+    ].some(id => !$(id).classList.contains("hidden"));
+
+    if (currentVisible) {
+      await checkApplicationStatus();
+    }
   }, 5000);
 }
 
-start();
+restoreApplication();
 </script>
+
 </body>
 </html>
