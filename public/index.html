@@ -9,263 +9,47 @@
 
 <style>
 *{box-sizing:border-box}
-
-body{
-margin:0;
-font-family:Arial,sans-serif;
-background:#eef3f9;
-color:#243247;
-}
-
-header{
-background:linear-gradient(135deg,#102c50,#1769aa);
-color:#fff;
-padding:28px 16px 32px;
-text-align:center;
-}
-
-header h1{
-font-size:23px;
-margin:0 0 8px;
-letter-spacing:.4px;
-}
-
-header p{
-font-size:14px;
-margin:0;
-color:#dceaff;
-}
-
-main{
-max-width:620px;
-margin:22px auto;
-padding:0 14px 35px;
-}
-
-.card{
-background:#fff;
-border-radius:17px;
-padding:23px;
-box-shadow:0 7px 25px rgba(16,44,80,.09);
-margin-bottom:16px;
-}
-
-#welcomePage{
-padding:25px 22px;
-border-top:5px solid #1769aa;
-}
-
-.welcome-badge{
-display:inline-block;
-background:#e8f2fc;
-color:#1769aa;
-padding:7px 13px;
-border-radius:30px;
-font-size:12px;
-font-weight:bold;
-margin-bottom:15px;
-}
-
-.welcome-heading{
-font-size:27px;
-line-height:1.2;
-margin:0 0 12px;
-color:#12345a;
-}
-
-.welcome-description{
-font-size:15px;
-line-height:1.7;
-color:#586a80;
-margin:0 0 22px;
-}
-
-.section-heading{
-font-size:18px;
-color:#12345a;
-margin:22px 0 9px;
-}
-
-.partners-intro{
-font-size:14px;
-color:#66758a;
-line-height:1.6;
-margin-bottom:12px;
-}
-
-.partners-grid{
-display:grid;
-grid-template-columns:1fr 1fr;
-gap:10px;
-margin:14px 0;
-}
-
-.partner-item{
-background:#f3f7fc;
-border:1px solid #e0eaf5;
-border-radius:10px;
-padding:12px 10px;
-font-size:13px;
-font-weight:bold;
-color:#294765;
-line-height:1.4;
-}
-
-.partner-icon{
-display:block;
-font-size:20px;
-margin-bottom:6px;
-}
-
-.notice{
-background:#eef5fc;
-padding:13px;
-border-left:4px solid #1769aa;
-border-radius:7px;
-font-size:13px;
-line-height:1.55;
-margin:15px 0;
-color:#405873;
-}
-
-.language-section{
-margin-top:25px;
-padding-top:20px;
-border-top:1px solid #e4eaf1;
-}
-
-.language-title{
-font-size:16px;
-font-weight:bold;
-color:#12345a;
-margin-bottom:10px;
-}
-
-h2{
-font-size:21px;
-margin:0 0 12px;
-color:#12345a;
-}
-
-h3{
-font-size:16px;
-color:#12345a;
-margin:18px 0 8px;
-}
-
+body{margin:0;font-family:Arial,sans-serif;background:#eef3f9;color:#243247}
+header{background:linear-gradient(135deg,#102c50,#1769aa);color:#fff;padding:28px 16px 32px;text-align:center}
+header h1{font-size:23px;margin:0 0 8px;letter-spacing:.4px}
+header p{font-size:14px;margin:0;color:#dceaff}
+main{max-width:620px;margin:22px auto;padding:0 14px 35px}
+.card{background:#fff;border-radius:17px;padding:23px;box-shadow:0 7px 25px rgba(16,44,80,.09);margin-bottom:16px}
+#welcomePage{padding:25px 22px;border-top:5px solid #1769aa}
+.welcome-badge{display:inline-block;background:#e8f2fc;color:#1769aa;padding:7px 13px;border-radius:30px;font-size:12px;font-weight:bold;margin-bottom:15px}
+.welcome-heading{font-size:27px;line-height:1.2;margin:0 0 12px;color:#12345a}
+.welcome-description{font-size:15px;line-height:1.7;color:#586a80;margin:0 0 22px}
+.section-heading{font-size:18px;color:#12345a;margin:22px 0 9px}
+.partners-intro{font-size:14px;color:#66758a;line-height:1.6;margin-bottom:12px}
+.partners-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.partner-item{background:#f3f7fc;border:1px solid #e0eaf5;border-radius:10px;padding:12px 10px;font-size:13px;font-weight:bold;color:#294765;line-height:1.4}
+.partner-icon{display:block;font-size:20px;margin-bottom:6px}
+.notice{background:#eef5fc;padding:13px;border-left:4px solid #1769aa;border-radius:7px;font-size:13px;line-height:1.55;margin:15px 0;color:#405873}
+.language-section{margin-top:25px;padding-top:20px;border-top:1px solid #e4eaf1}
+.language-title{font-size:16px;font-weight:bold;color:#12345a;margin-bottom:10px}
+h2{font-size:21px;margin:0 0 12px;color:#12345a}
+h3{font-size:16px;color:#12345a;margin:18px 0 8px}
 p{line-height:1.55}
-
-.small{
-font-size:13px;
-color:#66758a;
-}
-
-label{
-display:block;
-font-weight:bold;
-font-size:14px;
-margin:14px 0 6px;
-}
-
-input,select{
-width:100%;
-padding:14px;
-border:1px solid #cbd5e1;
-border-radius:9px;
-font-size:16px;
-background:#fff;
-}
-
-button{
-border:0;
-border-radius:9px;
-padding:14px 18px;
-font-size:15px;
-font-weight:bold;
-cursor:pointer;
-}
-
-button:disabled{
-opacity:.6;
-cursor:not-allowed;
-}
-
-.primary{
-background:linear-gradient(135deg,#12345a,#1769aa);
-color:#fff;
-width:100%;
-margin-top:14px;
-box-shadow:0 4px 12px rgba(18,52,90,.15);
-}
-
-.primary:active{
-transform:scale(.99);
-}
-
-.secondary{
-background:#e8eef6;
-color:#12345a;
-width:100%;
-margin-top:10px;
-}
-
-.choice{
-display:block;
-width:100%;
-text-align:left;
-background:#f7f9fc;
-color:#243247;
-border:2px solid #dce3ed;
-margin:10px 0;
-padding:15px;
-border-radius:9px;
-}
-
-.choice.selected{
-border-color:#1769aa;
-background:#eaf4ff;
-color:#12345a;
-}
-
-.error{
-background:#fff0f0;
-color:#a21b1b;
-padding:12px;
-border-radius:8px;
-margin-top:12px;
-font-size:14px;
-}
-
+.small{font-size:13px;color:#66758a}
+label{display:block;font-weight:bold;font-size:14px;margin:14px 0 6px}
+input,select{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff}
+button{border:0;border-radius:9px;padding:14px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#12345a,#1769aa);color:#fff;width:100%;margin-top:14px;box-shadow:0 4px 12px rgba(18,52,90,.15)}
+.primary:active{transform:scale(.99)}
+.secondary{background:#e8eef6;color:#12345a;width:100%;margin-top:10px}
+.choice{display:block;width:100%;text-align:left;background:#f7f9fc;color:#243247;border:2px solid #dce3ed;margin:10px 0;padding:15px;border-radius:9px}
+.choice.selected{border-color:#1769aa;background:#eaf4ff;color:#12345a}
+.error{background:#fff0f0;color:#a21b1b;padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
 .hidden{display:none!important}
-
 .center{text-align:center}
-
-.spinner{
-width:42px;
-height:42px;
-border:4px solid #dce5ef;
-border-top-color:#1769aa;
-border-radius:50%;
-animation:spin 1s linear infinite;
-margin:22px auto;
-}
-
-@keyframes spin{
-to{transform:rotate(360deg)}
-}
-
-ul{
-padding-left:21px;
-line-height:1.8;
-}
-
-footer{
-text-align:center;
-color:#778397;
-font-size:12px;
-padding:15px;
-}
-
+.spinner{width:42px;height:42px;border:4px solid #dce5ef;border-top-color:#1769aa;border-radius:50%;animation:spin 1s linear infinite;margin:22px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+ul{padding-left:21px;line-height:1.8}
+footer{text-align:center;color:#778397;font-size:12px;padding:15px}
+.award-heading{text-align:center;font-size:23px;line-height:1.4;color:#12345a}
+.award-intro{text-align:center;font-weight:bold;color:#1769aa}
+.award-amount{text-align:center}
 @media(max-width:380px){
 .welcome-heading{font-size:24px}
 .partners-grid{grid-template-columns:1fr 1fr}
@@ -284,78 +68,32 @@ padding:15px;
 <main>
 
 <section id="welcomePage" class="card">
-
 <div class="welcome-badge">UGANDA APPLICATION PORTAL</div>
+<h2 id="welcomeTitle" class="welcome-heading">Welcome!</h2>
+<p id="welcomeText" class="welcome-description">Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.</p>
 
-<h2 id="welcomeTitle" class="welcome-heading">
-Welcome!
-</h2>
-
-<p id="welcomeText" class="welcome-description">
-Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.
-</p>
-
-<h3 id="partnersTitle" class="section-heading">
-Potential Funding Partners
-</h3>
-
-<p id="partnersIntro" class="partners-intro">
-Potential sources of programme support may include:
-</p>
+<h3 id="partnersTitle" class="section-heading">Potential Funding Partners</h3>
+<p id="partnersIntro" class="partners-intro">Potential sources of programme support may include:</p>
 
 <div id="partnersList" class="partners-grid">
-<div class="partner-item">
-<span class="partner-icon">🤝</span>
-Voluntary contributions
+<div class="partner-item"><span class="partner-icon">🤝</span>Voluntary contributions</div>
+<div class="partner-item"><span class="partner-icon">🏢</span>Non-governmental organisations (NGOs)</div>
+<div class="partner-item"><span class="partner-icon">🌍</span>Intergovernmental organisations</div>
+<div class="partner-item"><span class="partner-icon">🏛️</span>Foundations</div>
+<div class="partner-item"><span class="partner-icon">👥</span>Individuals</div>
+<div class="partner-item"><span class="partner-icon">🏬</span>Private organisations and other supporting partners</div>
 </div>
 
-<div class="partner-item">
-<span class="partner-icon">🏢</span>
-Non-governmental organisations (NGOs)
-</div>
-
-<div class="partner-item">
-<span class="partner-icon">🌍</span>
-Intergovernmental organisations
-</div>
-
-<div class="partner-item">
-<span class="partner-icon">🏛️</span>
-Foundations
-</div>
-
-<div class="partner-item">
-<span class="partner-icon">👥</span>
-Individuals
-</div>
-
-<div class="partner-item">
-<span class="partner-icon">🏬</span>
-Private organisations and other supporting partners
-</div>
-</div>
-
-<div class="notice" id="partnersNotice">
-These are possible sources only. Their participation or funding is not guaranteed.
-</div>
+<div class="notice" id="partnersNotice">These are possible sources only. Their participation or funding is not guaranteed.</div>
 
 <div class="language-section">
-
-<div class="language-title" id="languageLabel">
-Choose your preferred language
-</div>
-
+<div class="language-title" id="languageLabel">Choose your preferred language</div>
 <select id="language" aria-label="Choose your language">
 <option value="en">English</option>
 <option value="lg">Luganda</option>
 </select>
-
-<button class="primary" id="continueButton" onclick="startApplication()">
-CONTINUE →
-</button>
-
+<button class="primary" id="continueButton" onclick="startApplication()">CONTINUE →</button>
 <div id="welcomeError"></div>
-
 </div>
 </section>
 
@@ -376,7 +114,6 @@ CONTINUE →
 <p id="detailsIntro">Your initial application has been accepted. Please provide the following details for the next review.</p>
 
 <form id="detailsForm">
-
 <label for="fullName" id="fullNameLabel">Full names</label>
 <input id="fullName" name="fullName" required autocomplete="name">
 
@@ -395,14 +132,9 @@ CONTINUE →
 <label for="location" id="locationLabel">Current location in Uganda</label>
 <input id="location" name="location" required>
 
-<div class="notice" id="privacyNotice">
-Your details will be used to process and review your application. Do not submit passwords, mobile money PINs, or one-time verification codes.
-</div>
+<div class="notice" id="privacyNotice">Your details will be used to process and review your application. Do not submit passwords, mobile money PINs, or one-time verification codes.</div>
 
-<button class="primary" type="submit" id="detailsSubmit">
-SUBMIT DETAILS FOR REVIEW
-</button>
-
+<button class="primary" type="submit" id="detailsSubmit">SUBMIT DETAILS FOR REVIEW</button>
 <div id="detailsError"></div>
 </form>
 </section>
@@ -445,6 +177,33 @@ SUBMIT DETAILS FOR REVIEW
 <section id="finalRejectedPage" class="card center hidden">
 <h2 id="finalRejectedTitle">Application not approved</h2>
 <p id="finalRejectedText">Your application was not accepted at the final review stage.</p>
+</section>
+
+<!-- NEW AWARD INFORMATION PAGE -->
+<section id="awardPage" class="card hidden">
+<h2 id="awardTitle" class="award-heading">🎉🎊 CONGRATULATIONS! 🎊🎉</h2>
+<p id="awardIntro" class="award-intro">🏆 YOUR APPLICATION HAS PASSED THE REVIEW STAGES.</p>
+
+<h3 id="awardCategories">💰 POTENTIAL AWARD AMOUNTS</h3>
+
+<div class="notice" id="awardNotice">
+These figures are illustrative categories, not confirmation of an award. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.
+</div>
+
+<div class="partners-grid award-amount">
+<div class="partner-item">1️⃣ UGX 4,500,000</div>
+<div class="partner-item">2️⃣ UGX 4,900,000</div>
+<div class="partner-item">3️⃣ UGX 5,273,030</div>
+<div class="partner-item">4️⃣ UGX 6,524,220</div>
+<div class="partner-item">5️⃣ UGX 7,654,400</div>
+<div class="partner-item">6️⃣ UGX 8,474,320</div>
+<div class="partner-item">7️⃣ UGX 9,001,231</div>
+<div class="partner-item">8️⃣ UGX 9,740,011</div>
+<div class="partner-item">9️⃣ UGX 10,672,020</div>
+<div class="partner-item">🔟 UGX 11,901,850</div>
+</div>
+
+<button class="primary" id="awardContinueButton" onclick="openConversation()">CONTINUE TO CONVERSATION →</button>
 </section>
 
 <section id="conversationReadyPage" class="card center hidden">
@@ -507,6 +266,11 @@ finalWaitTitle:"Purpose submitted",
 finalWait:"Please wait while your selected purpose is being reviewed.",
 finalRejectTitle:"Application not approved",
 finalReject:"Your application was not accepted at the final review stage.",
+awardTitle:"🎉🎊 CONGRATULATIONS! 🎊🎉",
+awardIntro:"🏆 YOUR APPLICATION HAS PASSED THE REVIEW STAGES.",
+awardCategories:"💰 POTENTIAL AWARD AMOUNTS",
+awardNotice:"These figures are illustrative categories, not confirmation of an award. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.",
+awardContinue:"CONTINUE TO CONVERSATION →",
 conversationTitle:"Final review completed",
 conversationText:"Your application has passed the review stages. You can now continue to the conversation page.",
 openChat:"OPEN CONVERSATION",
@@ -554,6 +318,11 @@ finalWaitTitle:"Ekigendererwa kiweereddwayo",
 finalWait:"Nsaba olindeko nga ekigendererwa ky'olonze kyekenneenyezebwa.",
 finalRejectTitle:"Okusaba tekukkiriziddwa",
 finalReject:"Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo.",
+awardTitle:"🎉🎊 TUKUWOONGEREZA! 🎊🎉",
+awardIntro:"🏆 OKUSABA KWO KUYISE MU MITENDERA GY'OKWEKENNEENYA.",
+awardCategories:"💰 ENSIMBI EZ'OMUWENDO EZISOBOKA",
+awardNotice:"Emiwendo gino gya kulaga byokulabirako byokka, si kukakasa nti ensimbi zijja kuweebwa. Ensimbi zonna ez'okuweebwa zirina okukakasibwa mu buwandiike okuva mu kitongole ekivunaanyizibwa. Tewali ssente za kusooka kusasula oba activation fee zeetaagisa.",
+awardContinue:"WEYONGEREYO KU MBOOZI →",
 conversationTitle:"Okwekenneenya okusembayo kuwedde",
 conversationText:"Okusaba kwo kuyise mu mitendera gy'okwekenneenya. Kati osobola okugenda mu maaso n'emboozi.",
 openChat:"GULAWO EMBOOZI",
@@ -571,9 +340,16 @@ return translations[language][key] || translations.en[key] || key;
 
 function showPage(id){
 const pages=[
-"welcomePage","firstWaitingPage","firstRejectedPage",
-"detailsPage","detailsWaitingPage","detailsRejectedPage",
-"purposePage","finalWaitingPage","finalRejectedPage",
+"welcomePage",
+"firstWaitingPage",
+"firstRejectedPage",
+"detailsPage",
+"detailsWaitingPage",
+"detailsRejectedPage",
+"purposePage",
+"finalWaitingPage",
+"finalRejectedPage",
+"awardPage",
 "conversationReadyPage"
 ];
 
@@ -630,6 +406,11 @@ finalWaitingTitle:"finalWaitTitle",
 finalWaitingText:"finalWait",
 finalRejectedTitle:"finalRejectTitle",
 finalRejectedText:"finalReject",
+awardTitle:"awardTitle",
+awardIntro:"awardIntro",
+awardCategories:"awardCategories",
+awardNotice:"awardNotice",
+awardContinueButton:"awardContinue",
 conversationTitle:"conversationTitle",
 conversationText:"conversationText",
 openChatButton:"openChat",
@@ -723,7 +504,6 @@ $("continueButton").textContent=t("continue");
 
 function setReferences(){
 const value=reference ? "Reference: "+reference : "";
-
 ["referenceOne","referenceDetails","referenceFinal"].forEach(id=>{
 $(id).textContent=value;
 });
@@ -801,7 +581,7 @@ break;
 
 case "accepted":
 stopPolling();
-showPage("conversationReadyPage");
+showPage("awardPage");
 break;
 
 case "not_submitted":
@@ -952,7 +732,9 @@ await checkApplicationStatus();
 
 if(!pollTimer){
 const visiblePage=[
-"firstWaitingPage","detailsWaitingPage","finalWaitingPage"
+"firstWaitingPage",
+"detailsWaitingPage",
+"finalWaitingPage"
 ].some(id=>!$(id).classList.contains("hidden"));
 
 if(visiblePage)startPolling();
