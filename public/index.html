@@ -5,114 +5,166 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#12345a">
-<title>GIVE DIRECTLY FOUNDATION FUNDS - Uganda</title>
+<title>GIVE DIRECT SERVICE PROMOTION - Uganda</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f5f9;color:#243247}
 header{background:#12345a;color:white;padding:25px 15px;text-align:center}
-header h1{font-size:23px;margin:0 0 8px}
+header h1{font-size:22px;margin:0 0 8px}
 header p{margin:5px;font-size:14px}
 .container{max-width:520px;margin:22px auto;padding:0 14px}
 .card{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 14px #00000012}
 h2{font-size:20px;margin-top:0;color:#12345a}
 .notice{background:#fff6df;padding:12px;border-radius:7px;font-size:12px;line-height:1.5;margin-bottom:17px}
+.welcome{line-height:1.7;font-size:15px}
+.welcome h2{text-align:center}
 label{display:block;font-weight:bold;font-size:14px;margin:14px 0 6px}
-input,select,textarea{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:7px;font-size:15px;background:white}
+input{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:7px;font-size:15px;background:white}
 button{width:100%;padding:14px;border:0;border-radius:7px;background:#12345a;color:white;font-size:16px;font-weight:bold;margin-top:18px;cursor:pointer}
 button:disabled{opacity:.6}
-#message{font-size:14px;margin-top:12px;color:#b42318}
+.secondary{background:#667085}
+.status{font-size:14px;margin-top:12px;line-height:1.5}
+.error{color:#b42318}
+.success{color:#087443}
 .small{font-size:12px;color:#667085;line-height:1.5}
-#chatSection{display:none}
-#messages{height:340px;overflow-y:auto;background:#f4f6f9;border-radius:8px;padding:12px;margin:15px 0}
-.msg{padding:10px 12px;border-radius:9px;margin:8px 0;max-width:90%;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-.customer{background:#dcecff;margin-left:auto}
-.admin{background:white;border:1px solid #e1e5eb}
-.msg small{display:block;color:#667085;font-size:10px;margin-top:5px}
-.chatrow{display:flex;gap:8px;align-items:stretch}
-.chatrow textarea{min-height:48px;resize:vertical}
-.chatrow button{width:85px;margin:0;padding:10px}
-#chatStatus{font-size:12px;color:#667085}
+.hidden{display:none!important}
 .spinner{display:inline-block;width:16px;height:16px;border:2px solid #ffffff70;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
 @keyframes spin{to{transform:rotate(360deg)}}
+#messages{height:280px;overflow-y:auto;background:#f4f6f9;border-radius:8px;padding:12px;margin:15px 0}
+.msg{padding:10px 12px;border-radius:9px;margin:8px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.customer{background:#dcecff;margin-left:15%}
+.admin{background:white;border:1px solid #e1e5eb;margin-right:10%}
+.msg small{display:block;color:#667085;font-size:10px;margin-top:5px}
+.chatrow{display:flex;gap:8px}
+.chatrow input{min-width:0}
+.chatrow button{width:85px;margin:0;padding:10px}
 footer{text-align:center;color:#667085;font-size:11px;padding:20px}
 </style>
 </head>
 <body>
+
 <header>
-<h1>GIVE DIRECTLY FOUNDATION FUNDS</h1>
-<p>Uganda Application Form</p>
+<h1>GIVE DIRECT SERVICE PROMOTION</h1>
+<p>Uganda Applicant Portal</p>
 </header>
 
 <div class="container">
-<section class="card" id="applicationSection">
-<h2>Application Form</h2>
-<div class="notice">
-This is an independent application portal and is not affiliated with the international GiveDirectly organization or any government agency. Submitting an application does not guarantee financial assistance.
-</div>
 
+<section class="card" id="welcomeSection">
+<div class="welcome">
+<h2>Welcome!</h2>
+<p><strong>Greetings, and thank you for visiting our application platform.</strong></p>
+<p>Our programme considers applications through a review process. Applicants may be asked to provide additional information before a decision is made.</p>
+<p>Please continue if you wish to begin your application.</p>
+</div>
+<div class="notice">
+This is an independently operated application platform. It is not affiliated with the international GiveDirectly organisation or any government agency. Applications are subject to review and do not guarantee financial assistance.
+</div>
+<button id="continueButton" type="button">Continue</button>
+</section>
+
+<section class="card hidden" id="applicationSection">
+<h2>Initial Application</h2>
+<p class="small">Please provide accurate information. Your application will be sent for preliminary review.</p>
 <form id="applicationForm">
-<label>Full Name</label>
-<input name="fullName" required maxlength="100" placeholder="Enter your full name">
+<label>Full Names</label>
+<input name="fullName" required maxlength="150" placeholder="Enter your full names">
 
 <label>Phone Number</label>
-<input name="phone" required type="tel" placeholder="+256 7XXXXXXXX">
+<input name="phone" type="tel" required placeholder="+256 7XXXXXXXX">
 
 <label>District</label>
-<input name="district" required maxlength="100" placeholder="Enter your district">
+<input name="district" required maxlength="120" placeholder="Enter your district">
 
 <label>Amount Requested (UGX)</label>
-<input name="amount" required type="number" min="1" max="20500000" placeholder="Enter amount">
+<input name="amount" type="number" min="1" required placeholder="Enter amount">
 
-<label>Occupation</label>
-<input name="occupation" required maxlength="100" placeholder="Enter your occupation">
+<label>Current Occupation</label>
+<input name="occupation" required maxlength="150" placeholder="Enter your occupation">
 
 <button id="submitButton" type="submit">Submit Application</button>
 </form>
-<div id="message" role="status"></div>
-<p class="small">Only provide information necessary for your application. Never share your PIN, password or mobile money verification code.</p>
+<div id="applicationMessage" class="status" role="status"></div>
 </section>
 
-<section class="card" id="chatSection">
+<section class="card hidden" id="waitingSection">
+<h2>Application Received</h2>
+<p>Your application has been submitted successfully.</p>
+<p id="waitingText" class="status">Your application is awaiting preliminary review. Please wait for the administrator's decision.</p>
+</section>
+
+<section class="card hidden" id="detailsSection">
+<h2>Additional Applicant Details</h2>
+<div class="notice">
+Your initial application has passed preliminary review. Please provide the following information for the next stage of assessment. This does not guarantee financial assistance.
+</div>
+
+<form id="detailsForm">
+<label>Full Names</label>
+<input name="fullName" required maxlength="150" placeholder="Enter your full names">
+
+<label>Phone Number</label>
+<input name="phone" type="tel" required placeholder="+256 7XXXXXXXX">
+
+<label>Age</label>
+<input name="age" type="number" required min="18" max="120" placeholder="Enter your age">
+
+<label>Email Address (optional)</label>
+<input name="email" type="email" maxlength="200" placeholder="Enter your email">
+
+<label>Current Job</label>
+<input name="currentJob" required maxlength="150" placeholder="Enter your current job">
+
+<label>Current Location</label>
+<input name="location" required maxlength="150" placeholder="Enter your district or location">
+
+<button id="detailsButton" type="submit">Submit Details</button>
+</form>
+<div id="detailsMessage" class="status" role="status"></div>
+</section>
+
+<section class="card hidden" id="secondWaitingSection">
+<h2>Details Submitted</h2>
+<p id="secondWaitingText" class="status">Your additional details have been submitted and are awaiting review.</p>
+</section>
+
+<section class="card hidden" id="chatSection">
 <h2>Application Conversation</h2>
 <p class="small" id="reference"></p>
 <div id="messages" aria-live="polite"></div>
-<p id="chatStatus">Your conversation is ready.</p>
+<p id="chatStatus" class="small">Conversation ready.</p>
 <form id="chatForm" class="chatrow">
-<textarea id="chatInput" maxlength="10000" required placeholder="Type your message..."></textarea>
+<input id="chatInput" required maxlength="10000" placeholder="Type your message">
 <button id="sendButton" type="submit">Send</button>
 </form>
 </section>
+
 </div>
 
-<footer>Uganda Application Portal</footer>
+<footer>Uganda Applicant Portal</footer>
 
 <script>
 "use strict";
 
-const form = document.getElementById("applicationForm");
-const appSection = document.getElementById("applicationSection");
-const chatSection = document.getElementById("chatSection");
-const messageBox = document.getElementById("message");
-const submitButton = document.getElementById("submitButton");
-const chatForm = document.getElementById("chatForm");
-const chatInput = document.getElementById("chatInput");
-const messagesBox = document.getElementById("messages");
-const chatStatus = document.getElementById("chatStatus");
-const sendButton = document.getElementById("sendButton");
+const $ = id => document.getElementById(id);
 
-let token = sessionStorage.getItem("gdf_chat_token");
+const sections = [
+"welcomeSection",
+"applicationSection",
+"waitingSection",
+"detailsSection",
+"secondWaitingSection",
+"chatSection"
+];
+
+function showSection(id) {
+  sections.forEach(name => $(name).classList.toggle("hidden", name !== id));
+}
+
+let token = sessionStorage.getItem("gdf_chat_token") || "";
 let reference = sessionStorage.getItem("gdf_reference") || "";
 let pollTimer = null;
-
-function showChat() {
-  appSection.style.display = "none";
-  chatSection.style.display = "block";
-  document.getElementById("reference").textContent =
-    reference ? "Application reference: " + reference : "";
-  loadMessages();
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(loadMessages, 5000);
-}
+let lastStatus = "";
 
 function extractToken(result) {
   if (result.conversationToken) return result.conversationToken;
@@ -126,13 +178,29 @@ function extractToken(result) {
   return "";
 }
 
+function setBusy(button, busy, label) {
+  button.disabled = busy;
+  button.innerHTML = busy
+    ? '<span class="spinner"></span>Please wait...'
+    : label;
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || "Request failed. Please try again.");
+  }
+  return result;
+}
+
 function addMessage(item) {
   const bubble = document.createElement("div");
-  bubble.className = "msg " +
-    (item.sender === "customer" ? "customer" : "admin");
+  bubble.className = "msg " + (item.sender === "customer" ? "customer" : "admin");
 
   const sender = document.createElement("strong");
-  sender.textContent = item.sender === "customer" ? "You" : "Administrator";
+  sender.textContent = item.sender === "customer" ? "You" :
+    item.sender === "admin" ? "Administrator" : "Application update";
 
   const content = document.createElement("div");
   content.textContent = item.message || "";
@@ -144,39 +212,91 @@ function addMessage(item) {
   }
 
   bubble.append(sender, content, time);
-  messagesBox.appendChild(bubble);
+  $("messages").appendChild(bubble);
 }
 
 async function loadMessages() {
   if (!token) return;
 
   try {
-    const response = await fetch("/api/chat/" + encodeURIComponent(token));
-    const data = await response.json();
+    const data = await api("/api/chat/" + encodeURIComponent(token));
 
-    if (!response.ok) throw new Error(data.message || data.error || "Could not load messages.");
-
-    messagesBox.replaceChildren();
+    $("messages").replaceChildren();
     (data.messages || []).forEach(addMessage);
-    messagesBox.scrollTop = messagesBox.scrollHeight;
+    $("messages").scrollTop = $("messages").scrollHeight;
 
     if (data.reference) {
       reference = data.reference;
       sessionStorage.setItem("gdf_reference", reference);
-      document.getElementById("reference").textContent =
-        "Application reference: " + reference;
+      $("reference").textContent = "Application reference: " + reference;
     }
-    chatStatus.textContent = "Conversation updated.";
+
+    updateStatus(data.status, data.secondStageStatus);
+    $("chatStatus").textContent = "Conversation updated.";
   } catch (error) {
-    chatStatus.textContent = error.message;
+    $("chatStatus").textContent = error.message;
   }
 }
 
-form.addEventListener("submit", async function(event) {
+function updateStatus(status, secondStatus) {
+  if (status === "rejected") {
+    showSection("chatSection");
+    return;
+  }
+
+  if (status === "accepted" &&
+      (!secondStatus || secondStatus === "not_submitted")) {
+    showSection("detailsSection");
+    return;
+  }
+
+  if (status === "accepted" && secondStatus === "submitted") {
+    showSection("secondWaitingSection");
+    $("secondWaitingText").textContent =
+      "Your additional details have been submitted and are awaiting the second review.";
+    return;
+  }
+
+  if (status === "accepted" && secondStatus === "accepted") {
+    showSection("chatSection");
+    return;
+  }
+
+  if (status === "accepted" && secondStatus === "rejected") {
+    showSection("chatSection");
+    return;
+  }
+
+  if (status === "received") {
+    showSection("waitingSection");
+    return;
+  }
+
+  showSection("chatSection");
+}
+
+async function refreshStatus() {
+  if (!token) return;
+
+  try {
+    const data = await api("/api/second-stage/" + encodeURIComponent(token));
+    updateStatus(data.status, data.secondStageStatus);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+$("continueButton").addEventListener("click", () => {
+  showSection("applicationSection");
+});
+
+$("applicationForm").addEventListener("submit", async event => {
   event.preventDefault();
-  messageBox.textContent = "";
-  submitButton.disabled = true;
-  submitButton.innerHTML = '<span class="spinner"></span>Please wait...';
+
+  const form = event.currentTarget;
+  const button = $("submitButton");
+  $("applicationMessage").textContent = "";
+  setBusy(button, true, "Submit Application");
 
   const data = {
     fullName: form.fullName.value.trim(),
@@ -187,66 +307,118 @@ form.addEventListener("submit", async function(event) {
   };
 
   try {
-    const response = await fetch("/api/applications", {
+    const result = await api("/api/applications", {
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify(data)
     });
 
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.message || result.error || "Application could not be submitted.");
-    }
-
     token = extractToken(result);
-    if (!token) {
-      throw new Error("Application received, but the conversation could not be opened. Please contact the administrator.");
-    }
+    if (!token) throw new Error("Application received but the private conversation could not be opened.");
 
     reference = result.reference || "";
     sessionStorage.setItem("gdf_chat_token", token);
     sessionStorage.setItem("gdf_reference", reference);
 
     form.reset();
-    showChat();
+    showSection("waitingSection");
+    $("waitingText").textContent =
+      "Your application has been submitted. Please wait for the administrator's preliminary review.";
+    await loadMessages();
+
   } catch (error) {
-    messageBox.textContent = error.message;
-    submitButton.disabled = false;
-    submitButton.textContent = "Submit Application";
+    $("applicationMessage").textContent = error.message;
+    $("applicationMessage").className = "status error";
+    setBusy(button, false, "Submit Application");
   }
 });
 
-chatForm.addEventListener("submit", async function(event) {
+$("detailsForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const message = chatInput.value.trim();
-  if (!message || !token) return;
 
-  sendButton.disabled = true;
-  chatStatus.textContent = "Sending...";
+  if (!token) return;
+
+  const form = event.currentTarget;
+  const button = $("detailsButton");
+  $("detailsMessage").textContent = "";
+  setBusy(button, true, "Submit Details");
+
+  const data = {
+    fullName: form.fullName.value.trim(),
+    phone: form.phone.value.trim(),
+    age: form.age.value,
+    email: form.email.value.trim(),
+    currentJob: form.currentJob.value.trim(),
+    location: form.location.value.trim()
+  };
 
   try {
-    const response = await fetch("/api/chat/" + encodeURIComponent(token), {
+    const result = await api(
+      "/api/second-stage/" + encodeURIComponent(token),
+      {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(data)
+      }
+    );
+
+    form.reset();
+    showSection("secondWaitingSection");
+    $("secondWaitingText").textContent = result.message;
+    await loadMessages();
+
+  } catch (error) {
+    $("detailsMessage").textContent = error.message;
+    $("detailsMessage").className = "status error";
+    setBusy(button, false, "Submit Details");
+  }
+});
+
+$("chatForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const message = $("chatInput").value.trim();
+  if (!message || !token) return;
+
+  const button = $("sendButton");
+  button.disabled = true;
+  $("chatStatus").textContent = "Sending...";
+
+  try {
+    await api("/api/chat/" + encodeURIComponent(token), {
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify({message})
     });
 
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.message || result.error || "Message could not be sent.");
-    }
-
-    chatInput.value = "";
+    $("chatInput").value = "";
     await loadMessages();
-    chatStatus.textContent = "Message sent.";
+    $("chatStatus").textContent = "Message sent.";
   } catch (error) {
-    chatStatus.textContent = error.message;
+    $("chatStatus").textContent = error.message;
   } finally {
-    sendButton.disabled = false;
+    button.disabled = false;
   }
 });
 
-if (token) showChat();
+async function start() {
+  if (!token) {
+    showSection("welcomeSection");
+    return;
+  }
+
+  showSection("waitingSection");
+  await loadMessages();
+  await refreshStatus();
+
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    await loadMessages();
+    await refreshStatus();
+  }, 5000);
+}
+
+start();
 </script>
 </body>
 </html>
