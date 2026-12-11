@@ -81,14 +81,6 @@ const imageLimiter = rateLimit({
   legacyHeaders: false
 });
 
-const PURPOSES = [
-  "Start a new business",
-  "Expand an existing business",
-  "Pay school fees",
-  "Pay outstanding bills",
-  "Pay taxes"
-];
-
 const ALLOWED_IMAGE_TYPES = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -105,15 +97,6 @@ function clean(value, max = 200) {
 
 function cleanMessage(value, max = 10000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function normalizePhone(value) {
-  let phone = String(value || "").replace(/[\s()-]/g, "");
-
-  if (phone.startsWith("0")) phone = "+256" + phone.slice(1);
-  else if (phone.startsWith("256")) phone = "+" + phone;
-
-  return /^\+256[0-9]{9}$/.test(phone) ? phone : null;
 }
 
 function escapeHtml(value) {
@@ -420,21 +403,6 @@ async function initializeDatabase() {
     ON gdf_applications(promoter_id)
   `);
 
-  await pool.query(`
-    UPDATE gdf_applications
-    SET details_review_status = 'accepted'
-    WHERE second_stage_status = 'accepted'
-      AND details_review_status IS NULL
-  `);
-
-  await pool.query(`
-    UPDATE gdf_applications
-    SET purpose_review_status = second_stage_status
-    WHERE second_stage_status IN ('submitted','rejected')
-      AND details_review_status = 'accepted'
-      AND purpose_review_status IS NULL
-  `);
-
   console.log("Database tables and promoter system are ready.");
 }
 
@@ -505,31 +473,22 @@ async function registerAllPromoterWebhooks() {
 /* APPLICATION STATUS */
 
 function statusForWebsite(application) {
-  if (application.status !== "accepted") {
-    return {
-      detailsReviewStatus: "not_started",
-      purposeReviewStatus: "not_started",
-      secondStageStatus: "not_started"
-    };
-  }
+  const accepted =
+    application.status === "accepted" ||
+    application.purpose_review_status === "accepted" ||
+    application.second_stage_status === "accepted";
 
-  const details = application.details_review_status || "not_submitted";
-  const purpose = application.purpose_review_status || "not_submitted";
+  const rejected =
+    application.status === "rejected" ||
+    application.purpose_review_status === "rejected" ||
+    application.second_stage_status === "rejected";
 
-  let secondStageStatus;
-
-  if (details === "rejected") secondStageStatus = "details_rejected";
-  else if (details === "submitted") secondStageStatus = "details_submitted";
-  else if (details !== "accepted") secondStageStatus = "not_submitted";
-  else if (purpose === "rejected") secondStageStatus = "rejected";
-  else if (purpose === "accepted") secondStageStatus = "accepted";
-  else if (purpose === "submitted") secondStageStatus = "submitted";
-  else secondStageStatus = "details_approved";
+  const state = accepted ? "accepted" : rejected ? "rejected" : "received";
 
   return {
-    detailsReviewStatus: details,
-    purposeReviewStatus: purpose,
-    secondStageStatus
+    detailsReviewStatus: state,
+    purposeReviewStatus: state,
+    secondStageStatus: state
   };
 }
 
@@ -705,7 +664,7 @@ app.get("/api/health", async (req, res) => {
       ok: true,
       database: "connected",
       projectTables: true,
-      approvalStages: 3,
+      approvalStages: 1,
       photoMessaging: true,
       promoterSystem: true,
       activePromoters: promoters.rows[0].total,
@@ -720,7 +679,7 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-/* STAGE 1: INITIAL APPLICATION */
+/* APPLICATION SUBMISSION -> DIRECT TO OPEN CONVERSATION REVIEW ON TELEGRAM */
 
 app.post("/api/applications", applicationLimiter, async (req, res) => {
   let applicationId;
@@ -728,9 +687,14 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
   try {
     const language = req.body.language === "lg" ? "lg" : "en";
     const referralCode = clean(req.body.referralCode || req.body.ref, 30).toUpperCase();
-    const previewName = clean(req.body.fullName, 150);
-    const previewPhone = clean(req.body.phone, 20);
-    const previewPurpose = clean(req.body.purpose, 100);
+    const fullName = clean(req.body.fullName, 150) || null;
+    const phone = clean(req.body.phone, 20) || null;
+    const ageRaw = Number(req.body.age);
+    const age = Number.isInteger(ageRaw) && ageRaw >= 18 && ageRaw <= 120 ? ageRaw : null;
+    const email = clean(req.body.email, 200) || null;
+    const currentJob = clean(req.body.currentJob, 150) || null;
+    const currentLocation = clean(req.body.location, 150) || null;
+    const purpose = clean(req.body.purpose, 100) || null;
 
     const requestedAmount = Number(req.body.requestedAmount);
 
@@ -771,12 +735,20 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
 
     await pool.query(
       `INSERT INTO gdf_applications
-       (id, reference, private_token_hash, status, language,
-        requested_amount, promoter_id)
-       VALUES ($1,$2,$3,'received',$4,$5,$6)`,
+       (id, reference, full_name, phone, age, email, current_job,
+        current_location, purpose, private_token_hash, status,
+        language, requested_amount, promoter_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'received',$11,$12,$13)`,
       [
         applicationId,
         reference,
+        fullName,
+        phone,
+        age,
+        email,
+        currentJob,
+        currentLocation,
+        purpose,
         hashToken(privateToken),
         language,
         requestedAmount,
@@ -789,8 +761,8 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       "system",
       localized(
         language,
-        "Your request has been received and is awaiting the first review.",
-        "Okusaba kwo kufuniddwa era kulindiridde okwekebejjebwa okusooka."
+        "Please wait... Your request has been sent to Telegram for review.",
+        "Nsaba olindeko... Okusaba kwo kusindikiddwa ku Telegram okwekebejjebwa."
       )
     );
 
@@ -801,29 +773,29 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
 
     const bot = await getApplicationBot(application);
 
-    const extraLines = [];
-    if (previewName) extraLines.push(`<b>Applicant name:</b> ${escapeHtml(previewName)}`);
-    if (previewPhone) extraLines.push(`<b>Phone number:</b> ${escapeHtml(previewPhone)}`);
-    if (previewPurpose) extraLines.push(`<b>Selected purpose:</b> ${escapeHtml(previewPurpose)}`);
+    const detailsLines = [];
+    if (fullName) detailsLines.push(`<b>Name:</b> ${escapeHtml(fullName)}`);
+    if (phone) detailsLines.push(`<b>Phone:</b> ${escapeHtml(phone)}`);
+    if (purpose) detailsLines.push(`<b>Purpose:</b> ${escapeHtml(purpose)}`);
 
     await sendWithBot(
       bot,
-      `<b>NEW REQUEST — STAGE 1 REVIEW</b>\n\n` +
+      `<b>NEW REQUEST — OPEN CONVERSATION REVIEW</b>\n\n` +
       `<b>Reference:</b> ${escapeHtml(reference)}\n` +
       `<b>Language:</b> ${language === "lg" ? "Luganda" : "English"}\n` +
-      (extraLines.length ? `${extraLines.join("\n")}\n` : "") +
-      `<b>Requested amount:</b> UGX ${requestedAmount.toLocaleString("en-UG")}\n\n` +
-      `Review this request:`,
+      (detailsLines.length ? `${detailsLines.join("\n")}\n` : "") +
+      `<b>Amount:</b> UGX ${requestedAmount.toLocaleString("en-UG")}\n\n` +
+      `ACCEPT unlocks Open Conversation:`,
       {
         reply_markup: {
           inline_keyboard: [[
             {
               text: "ACCEPT",
-              callback_data: `stage1:accept:${applicationId}`
+              callback_data: `chatgate:accept:${applicationId}`
             },
             {
               text: "REJECT",
-              callback_data: `stage1:reject:${applicationId}`
+              callback_data: `chatgate:reject:${applicationId}`
             }
           ]]
         }
@@ -838,7 +810,7 @@ app.post("/api/applications", applicationLimiter, async (req, res) => {
       status: "received"
     });
   } catch (error) {
-    console.error("First-stage request error:", error.message);
+    console.error("Application submission error:", error.message);
 
     if (applicationId) {
       try {
@@ -887,257 +859,12 @@ app.get("/api/second-stage/:token", async (req, res) => {
   }
 });
 
-/* STAGE 2: PERSONAL DETAILS */
-
-app.post("/api/second-stage/:token", applicationLimiter, async (req, res) => {
-  try {
-    const found = await pool.query(
-      `SELECT id, reference, status, details_review_status,
-              language, promoter_id
-       FROM gdf_applications
-       WHERE private_token_hash = $1`,
-      [hashToken(req.params.token)]
-    );
-
-    if (!found.rowCount) {
-      return res.status(404).json({ ok: false });
-    }
-
-    const application = found.rows[0];
-    const language = application.language || "en";
-
-    if (application.status !== "accepted") {
-      return res.status(403).json({
-        ok: false,
-        message: "The first review must be accepted before continuing."
-      });
-    }
-
-    if (application.details_review_status) {
-      return res.status(409).json({
-        ok: false,
-        message: "Your details have already been submitted."
-      });
-    }
-
-    const fullName = clean(req.body.fullName, 150);
-    const phone = normalizePhone(req.body.phone);
-    const age = Number(req.body.age);
-    const email = clean(req.body.email, 200);
-    const currentJob = clean(req.body.currentJob, 150);
-    const location = clean(req.body.location, 150);
-
-    if (
-      !fullName || !phone ||
-      !Number.isInteger(age) || age < 18 || age > 120 ||
-      !currentJob || !location ||
-      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    ) {
-      return res.status(400).json({
-        ok: false,
-        message: "Check your details. Applicants must be at least 18."
-      });
-    }
-
-    const update = await pool.query(
-      `UPDATE gdf_applications
-       SET full_name=$1, phone=$2, age=$3, email=$4,
-           current_job=$5, current_location=$6,
-           details_review_status='submitted'
-       WHERE id=$7 AND status='accepted'
-         AND details_review_status IS NULL
-       RETURNING id`,
-      [
-        fullName, phone, age, email || null,
-        currentJob, location, application.id
-      ]
-    );
-
-    if (!update.rowCount) {
-      return res.status(409).json({
-        ok: false,
-        message: "Details have already been submitted."
-      });
-    }
-
-    await addConversationMessage(
-      application.id,
-      "system",
-      localized(
-        language,
-        "Your personal details have been submitted and are awaiting the second review.",
-        "Ebikwata ku ggwe biweereddwayo era birindiridde okwekebejjebwa okwokubiri."
-      )
-    );
-
-    const bot = await getApplicationBot(application);
-
-    try {
-      await sendWithBot(
-        bot,
-        `<b>STAGE 2 REVIEW — PERSONAL DETAILS</b>\n\n` +
-        `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
-        `<b>Name:</b> ${escapeHtml(fullName)}\n` +
-        `<b>Phone:</b> ${escapeHtml(phone)}\n` +
-        `<b>Age:</b> ${age}\n` +
-        `<b>Email:</b> ${escapeHtml(email || "Not provided")}\n` +
-        `<b>Job:</b> ${escapeHtml(currentJob)}\n` +
-        `<b>Location:</b> ${escapeHtml(location)}\n\n` +
-        `ACCEPT unlocks purpose selection.`,
-        {
-          reply_markup: {
-            inline_keyboard: [[
-              { text: "ACCEPT", callback_data: `stage2:accept:${application.id}` },
-              { text: "REJECT", callback_data: `stage2:reject:${application.id}` }
-            ]]
-          }
-        }
-      );
-    } catch (error) {
-      await pool.query(
-        `UPDATE gdf_applications
-         SET details_review_status=NULL
-         WHERE id=$1 AND details_review_status='submitted'`,
-        [application.id]
-      );
-      throw error;
-    }
-
-    res.json({
-      ok: true,
-      nextStep: "details_review",
-      message: "Your details have been submitted for review."
-    });
-  } catch (error) {
-    console.error("Details submission error:", error.message);
-    res.status(500).json({
-      ok: false,
-      message: "Unable to submit your details. Please try again."
-    });
-  }
-});
-
-/* STAGE 3: PURPOSE */
-
-app.post("/api/purpose/:token", applicationLimiter, async (req, res) => {
-  try {
-    const purpose = clean(req.body.purpose, 100);
-
-    if (!PURPOSES.includes(purpose)) {
-      return res.status(400).json({
-        ok: false,
-        message: "Select a listed purpose."
-      });
-    }
-
-    const found = await pool.query(
-      `SELECT id, reference, full_name, phone, age, email,
-              current_job, current_location, status,
-              details_review_status, purpose_review_status,
-              language, promoter_id
-       FROM gdf_applications
-       WHERE private_token_hash=$1`,
-      [hashToken(req.params.token)]
-    );
-
-    if (!found.rowCount) {
-      return res.status(404).json({ ok: false });
-    }
-
-    const application = found.rows[0];
-
-    if (
-      application.status !== "accepted" ||
-      application.details_review_status !== "accepted"
-    ) {
-      return res.status(403).json({
-        ok: false,
-        message: "Your personal details must be accepted first."
-      });
-    }
-
-    if (application.purpose_review_status) {
-      return res.status(409).json({
-        ok: false,
-        message: "Your purpose has already been submitted."
-      });
-    }
-
-    const update = await pool.query(
-      `UPDATE gdf_applications
-       SET purpose=$1, purpose_review_status='submitted',
-           second_stage_status='submitted'
-       WHERE id=$2 AND purpose_review_status IS NULL
-       RETURNING id`,
-      [purpose, application.id]
-    );
-
-    if (!update.rowCount) {
-      return res.status(409).json({ ok: false });
-    }
-
-    await addConversationMessage(
-      application.id,
-      "system",
-      localized(
-        application.language,
-        "Your selected purpose has been submitted for final review.",
-        "Ekigendererwa ky'olonze kisindikiddwa okwekebejjebwa okusembayo."
-      )
-    );
-
-    const bot = await getApplicationBot(application);
-
-    try {
-      await sendWithBot(
-        bot,
-        `<b>STAGE 3 REVIEW — PURPOSE</b>\n\n` +
-        `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
-        `<b>Name:</b> ${escapeHtml(application.full_name)}\n` +
-        `<b>Phone:</b> ${escapeHtml(application.phone)}\n` +
-        `<b>Age:</b> ${application.age}\n` +
-        `<b>Job:</b> ${escapeHtml(application.current_job)}\n` +
-        `<b>Location:</b> ${escapeHtml(application.current_location)}\n` +
-        `<b>Purpose:</b> ${escapeHtml(purpose)}\n\n` +
-        `Make the final review decision:`,
-        {
-          reply_markup: {
-            inline_keyboard: [[
-              { text: "ACCEPT", callback_data: `stage3:accept:${application.id}` },
-              { text: "REJECT", callback_data: `stage3:reject:${application.id}` }
-            ]]
-          }
-        }
-      );
-    } catch (error) {
-      await pool.query(
-        `UPDATE gdf_applications
-         SET purpose_review_status=NULL, second_stage_status=NULL
-         WHERE id=$1 AND purpose_review_status='submitted'`,
-        [application.id]
-      );
-      throw error;
-    }
-
-    res.json({
-      ok: true,
-      message: "Your purpose has been submitted for final review."
-    });
-  } catch (error) {
-    console.error("Purpose submission error:", error.message);
-    res.status(500).json({
-      ok: false,
-      message: "Unable to submit your purpose. Please try again."
-    });
-  }
-});
-
 /* CHAT PAGE */
 
 app.get("/chat/:token", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT purpose_review_status
+      `SELECT status, purpose_review_status
        FROM gdf_applications
        WHERE private_token_hash=$1`,
       [hashToken(req.params.token)]
@@ -1145,8 +872,12 @@ app.get("/chat/:token", async (req, res) => {
 
     if (!result.rowCount) return res.status(404).send("Invalid application link.");
 
-    if (result.rows[0].purpose_review_status !== "accepted") {
-      return res.status(403).send("The conversation is not available yet.");
+    const record = result.rows[0];
+    const allowed =
+      record.status === "accepted" || record.purpose_review_status === "accepted";
+
+    if (!allowed) {
+      return res.status(403).send("Please wait for Telegram acceptance to open the conversation.");
     }
 
     res.sendFile(path.join(PUBLIC_DIR, "chat.html"));
@@ -1161,7 +892,7 @@ app.get("/chat/:token", async (req, res) => {
 app.get("/api/chat/:token", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, reference, purpose_review_status, language
+      `SELECT id, reference, status, purpose_review_status, language
        FROM gdf_applications
        WHERE private_token_hash=$1`,
       [hashToken(req.params.token)]
@@ -1170,8 +901,11 @@ app.get("/api/chat/:token", async (req, res) => {
     if (!result.rowCount) return res.status(404).json({ ok: false });
 
     const application = result.rows[0];
+    const allowed =
+      application.status === "accepted" ||
+      application.purpose_review_status === "accepted";
 
-    if (application.purpose_review_status !== "accepted") {
+    if (!allowed) {
       return res.status(403).json({ ok: false });
     }
 
@@ -1216,7 +950,7 @@ app.get("/api/chat/:token/media/:messageId", async (req, res) => {
        FROM gdf_applications a
        JOIN gdf_conversations c ON c.application_id=a.id
        WHERE a.private_token_hash=$1
-         AND a.purpose_review_status='accepted'
+         AND (a.status='accepted' OR a.purpose_review_status='accepted')
          AND c.id=$2 AND c.media_type='photo'`,
       [hashToken(req.params.token), messageId]
     );
@@ -1278,7 +1012,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, reference, full_name, purpose_review_status,
+      `SELECT id, reference, full_name, status, purpose_review_status,
               promoter_id
        FROM gdf_applications
        WHERE private_token_hash=$1`,
@@ -1288,8 +1022,11 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
     if (!result.rowCount) return res.status(404).json({ ok: false });
 
     const application = result.rows[0];
+    const allowed =
+      application.status === "accepted" ||
+      application.purpose_review_status === "accepted";
 
-    if (application.purpose_review_status !== "accepted") {
+    if (!allowed) {
       return res.status(403).json({ ok: false });
     }
 
@@ -1306,7 +1043,7 @@ app.post("/api/chat/:token", messageLimiter, async (req, res) => {
       bot,
       `<b>NEW CUSTOMER MESSAGE</b>\n\n` +
       `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
-      `<b>Name:</b> ${escapeHtml(application.full_name)}\n\n` +
+      `<b>Name:</b> ${escapeHtml(application.full_name || "Applicant")}\n\n` +
       `${escapeHtml(message)}`,
       {
         reply_markup: {
@@ -1360,7 +1097,7 @@ app.post(
       const caption = cleanMessage(req.get("X-Image-Caption") || "", 1000);
 
       const result = await pool.query(
-        `SELECT id, reference, full_name, purpose_review_status,
+        `SELECT id, reference, full_name, status, purpose_review_status,
                 promoter_id
          FROM gdf_applications
          WHERE private_token_hash=$1`,
@@ -1370,8 +1107,11 @@ app.post(
       if (!result.rowCount) return res.status(404).json({ ok: false });
 
       const application = result.rows[0];
+      const allowed =
+        application.status === "accepted" ||
+        application.purpose_review_status === "accepted";
 
-      if (application.purpose_review_status !== "accepted") {
+      if (!allowed) {
         return res.status(403).json({ ok: false });
       }
 
@@ -1443,14 +1183,13 @@ async function processTelegramUpdate(update, bot) {
 
     const data = String(query.data || "");
 
-    const stageMatch = data.match(
-      /^stage([123]):(accept|reject):([0-9a-f-]{36})$/i
+    const gateMatch = data.match(
+      /^(?:chatgate|stage[123]):(accept|reject):([0-9a-f-]{36})$/i
     );
 
-    if (stageMatch) {
-      const stage = stageMatch[1];
-      const accepted = stageMatch[2] === "accept";
-      const applicationId = stageMatch[3];
+    if (gateMatch) {
+      const accepted = gateMatch[1] === "accept";
+      const applicationId = gateMatch[2];
 
       const found = await pool.query(
         `SELECT * FROM gdf_applications WHERE id=$1`,
@@ -1478,88 +1217,38 @@ async function processTelegramUpdate(update, bot) {
         return;
       }
 
-      let changed;
       const decision = accepted ? "accepted" : "rejected";
 
-      if (stage === "1" && application.status === "received") {
-        changed = await pool.query(
-          `UPDATE gdf_applications SET status=$1
-           WHERE id=$2 AND status='received' RETURNING id`,
-          [decision, applicationId]
-        );
-      } else if (
-        stage === "2" &&
-        application.status === "accepted" &&
-        application.details_review_status === "submitted"
-      ) {
-        changed = await pool.query(
-          `UPDATE gdf_applications SET details_review_status=$1
-           WHERE id=$2 AND details_review_status='submitted'
-           RETURNING id`,
-          [decision, applicationId]
-        );
-      } else if (
-        stage === "3" &&
-        application.status === "accepted" &&
-        application.details_review_status === "accepted" &&
-        application.purpose_review_status === "submitted"
-      ) {
-        changed = await pool.query(
-          `UPDATE gdf_applications
-           SET purpose_review_status=$1, second_stage_status=$1
-           WHERE id=$2 AND purpose_review_status='submitted'
-           RETURNING id`,
-          [decision, applicationId]
-        );
-      }
+      const changed = await pool.query(
+        `UPDATE gdf_applications
+         SET status=$1,
+             details_review_status=$1,
+             purpose_review_status=$1,
+             second_stage_status=$1
+         WHERE id=$2 AND status='received'
+         RETURNING id`,
+        [decision, applicationId]
+      );
 
       if (!changed || !changed.rowCount) {
         await botRequest(bot.token, "answerCallbackQuery", {
           callback_query_id: query.id,
-          text: "Already reviewed or not awaiting this decision."
+          text: "Already reviewed."
         });
         return;
       }
 
-      let notice;
-
-      if (stage === "1") {
-        notice = accepted
-          ? localized(
-              application.language,
-              "Your initial request passed the first review. You may complete the personal details form. This does not guarantee financial assistance.",
-              "Okusaba kwo kuyise mu kwekebejjebwa okusooka. Osobola okujjuza ebikwata ku ggwe. Kino tekikakasa buyambi bwa ssente."
-            )
-          : localized(
-              application.language,
-              "Your request was not accepted at the first review stage.",
-              "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusooka."
-            );
-      } else if (stage === "2") {
-        notice = accepted
-          ? localized(
-              application.language,
-              "Your personal details were accepted. You may now select your purpose of support. This is not a funding award.",
-              "Ebikwata ku ggwe bikkiriziddwa. Osobola okulonda ekigendererwa ky'obuyambi. Kino si kirabo kya ssente."
-            )
-          : localized(
-              application.language,
-              "Your personal details were not accepted at the second review stage.",
-              "Ebikwata ku ggwe tebyakkiriziddwa mu kwekebejjebwa okwokubiri."
-            );
-      } else {
-        notice = accepted
-          ? localized(
-              application.language,
-              "Your application passed the final review stage. The website conversation is now available. This does not guarantee payment.",
-              "Okusaba kwo kuyise mu kwekebejjebwa okusembayo. Kati osobola okukozesa ekifo eky'emboozi. Kino tekikakasa kusasulwa."
-            )
-          : localized(
-              application.language,
-              "Your application was not accepted at the final review stage.",
-              "Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo."
-            );
-      }
+      const notice = accepted
+        ? localized(
+            application.language,
+            "Accepted on Telegram. You can now open the conversation.",
+            "Bikkiriziddwa ku Telegram. Kati osobola okuggulawo emboozi."
+          )
+        : localized(
+            application.language,
+            "Your request was rejected on Telegram.",
+            "Okusaba kwo kugaanyiwe ku Telegram."
+          );
 
       await addConversationMessage(applicationId, "system", notice);
 
@@ -1578,7 +1267,7 @@ async function processTelegramUpdate(update, bot) {
 
       await botRequest(bot.token, "sendMessage", {
         chat_id: chatId,
-        text: `${application.reference}: Stage ${stage} ${decision.toUpperCase()}.`
+        text: `${application.reference}: ${decision.toUpperCase()}.`
       });
 
       return;
@@ -1590,17 +1279,19 @@ async function processTelegramUpdate(update, bot) {
       const applicationId = data.slice(6);
 
       const found = await pool.query(
-        `SELECT id, reference, full_name, purpose_review_status,
+        `SELECT id, reference, full_name, status, purpose_review_status,
                 promoter_id
          FROM gdf_applications WHERE id=$1`,
         [applicationId]
       );
 
-      if (
-        !found.rowCount ||
-        found.rows[0].purpose_review_status !== "accepted" ||
-        String(found.rows[0].promoter_id || "") !== String(bot.promoterId || "")
-      ) {
+      const allowed =
+        found.rowCount &&
+        (found.rows[0].status === "accepted" ||
+          found.rows[0].purpose_review_status === "accepted") &&
+        String(found.rows[0].promoter_id || "") === String(bot.promoterId || "");
+
+      if (!allowed) {
         await botRequest(bot.token, "answerCallbackQuery", {
           callback_query_id: query.id,
           text: "Conversation unavailable."
@@ -1620,7 +1311,7 @@ async function processTelegramUpdate(update, bot) {
         chat_id: chatId,
         text:
           `Selected ${application.reference}.\n` +
-          `Customer: ${application.full_name}\n\n` +
+          `Customer: ${application.full_name || "Applicant"}\n\n` +
           `Send a text message or photo. Text replies require confirmation.`
       });
 
@@ -1644,16 +1335,18 @@ async function processTelegramUpdate(update, bot) {
       }
 
       const found = await pool.query(
-        `SELECT id, reference, purpose_review_status, promoter_id
+        `SELECT id, reference, status, purpose_review_status, promoter_id
          FROM gdf_applications WHERE id=$1`,
         [applicationId]
       );
 
-      if (
-        !found.rowCount ||
-        found.rows[0].purpose_review_status !== "accepted" ||
-        String(found.rows[0].promoter_id || "") !== String(bot.promoterId || "")
-      ) {
+      const allowed =
+        found.rowCount &&
+        (found.rows[0].status === "accepted" ||
+          found.rows[0].purpose_review_status === "accepted") &&
+        String(found.rows[0].promoter_id || "") === String(bot.promoterId || "");
+
+      if (!allowed) {
         replyDrafts.delete(draftKey);
 
         await botRequest(bot.token, "answerCallbackQuery", {
@@ -1713,16 +1406,18 @@ async function processTelegramUpdate(update, bot) {
     }
 
     const found = await pool.query(
-      `SELECT id, reference, purpose_review_status, promoter_id
+      `SELECT id, reference, status, purpose_review_status, promoter_id
        FROM gdf_applications WHERE id=$1`,
       [applicationId]
     );
 
-    if (
-      !found.rowCount ||
-      found.rows[0].purpose_review_status !== "accepted" ||
-      String(found.rows[0].promoter_id || "") !== String(bot.promoterId || "")
-    ) {
+    const allowed =
+      found.rowCount &&
+      (found.rows[0].status === "accepted" ||
+        found.rows[0].purpose_review_status === "accepted") &&
+      String(found.rows[0].promoter_id || "") === String(bot.promoterId || "");
+
+    if (!allowed) {
       activeApplications.delete(chatId);
 
       await botRequest(bot.token, "sendMessage", {
