@@ -179,28 +179,14 @@ footer{text-align:center;color:#778397;font-size:12px;padding:15px}
 <p id="finalRejectedText">Your application was not accepted at the final review stage.</p>
 </section>
 
-<!-- NEW AWARD INFORMATION PAGE -->
 <section id="awardPage" class="card hidden">
-<h2 id="awardTitle" class="award-heading">🎉🎊 CONGRATULATIONS! 🎊🎉</h2>
-<p id="awardIntro" class="award-intro">🏆 YOUR APPLICATION HAS PASSED THE REVIEW STAGES.</p>
+<h2 id="awardTitle" class="award-heading">Application review completed</h2>
+<p id="awardIntro" class="award-intro">Your application has passed the review stages.</p>
 
-<h3 id="awardCategories">💰 POTENTIAL AWARD AMOUNTS</h3>
+<h3 id="awardCategories">Funding information</h3>
 
 <div class="notice" id="awardNotice">
-These figures are illustrative categories, not confirmation of an award. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.
-</div>
-
-<div class="partners-grid award-amount">
-<div class="partner-item">1️⃣ UGX 4,500,000</div>
-<div class="partner-item">2️⃣ UGX 4,900,000</div>
-<div class="partner-item">3️⃣ UGX 5,273,030</div>
-<div class="partner-item">4️⃣ UGX 6,524,220</div>
-<div class="partner-item">5️⃣ UGX 7,654,400</div>
-<div class="partner-item">6️⃣ UGX 8,474,320</div>
-<div class="partner-item">7️⃣ UGX 9,001,231</div>
-<div class="partner-item">8️⃣ UGX 9,740,011</div>
-<div class="partner-item">9️⃣ UGX 10,672,020</div>
-<div class="partner-item">🔟 UGX 11,901,850</div>
+Passing the application review stages does not confirm that funding has been awarded. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.
 </div>
 
 <button class="primary" id="awardContinueButton" onclick="openConversation()">CONTINUE TO CONVERSATION →</button>
@@ -221,9 +207,13 @@ These figures are illustrative categories, not confirmation of an award. Any act
 
 const $ = id => document.getElementById(id);
 
-let language = sessionStorage.getItem("gdf_language") || "en";
-let token = sessionStorage.getItem("gdf_token") || "";
-let reference = sessionStorage.getItem("gdf_reference") || "";
+let language = localStorage.getItem("gdf_language") || "en";
+let token = localStorage.getItem("gdf_token") || "";
+let reference = localStorage.getItem("gdf_reference") || "";
+
+const cameBackFromChat =
+new URLSearchParams(window.location.search).get("gdfback") === "1";
+
 let selectedPurpose = "";
 let pollTimer = null;
 let busy = false;
@@ -266,10 +256,10 @@ finalWaitTitle:"Purpose submitted",
 finalWait:"Please wait while your selected purpose is being reviewed.",
 finalRejectTitle:"Application not approved",
 finalReject:"Your application was not accepted at the final review stage.",
-awardTitle:"🎉🎊 CONGRATULATIONS! 🎊🎉",
-awardIntro:"🏆 YOUR APPLICATION HAS PASSED THE REVIEW STAGES.",
-awardCategories:"💰 POTENTIAL AWARD AMOUNTS",
-awardNotice:"These figures are illustrative categories, not confirmation of an award. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.",
+awardTitle:"Application review completed",
+awardIntro:"Your application has passed the review stages. This is not confirmation of a funding award.",
+awardCategories:"Funding information",
+awardNotice:"Passing the application review stages does not confirm that funding has been awarded. Any actual award must be confirmed in writing by the responsible funding organisation. No activation fee or advance payment is required.",
 awardContinue:"CONTINUE TO CONVERSATION →",
 conversationTitle:"Final review completed",
 conversationText:"Your application has passed the review stages. You can now continue to the conversation page.",
@@ -318,10 +308,10 @@ finalWaitTitle:"Ekigendererwa kiweereddwayo",
 finalWait:"Nsaba olindeko nga ekigendererwa ky'olonze kyekenneenyezebwa.",
 finalRejectTitle:"Okusaba tekukkiriziddwa",
 finalReject:"Okusaba kwo tekukkiriziddwa mu kwekebejjebwa okusembayo.",
-awardTitle:"🎉🎊 TUKUWOONGEREZA! 🎊🎉",
-awardIntro:"🏆 OKUSABA KWO KUYISE MU MITENDERA GY'OKWEKENNEENYA.",
-awardCategories:"💰 ENSIMBI EZ'OMUWENDO EZISOBOKA",
-awardNotice:"Emiwendo gino gya kulaga byokulabirako byokka, si kukakasa nti ensimbi zijja kuweebwa. Ensimbi zonna ez'okuweebwa zirina okukakasibwa mu buwandiike okuva mu kitongole ekivunaanyizibwa. Tewali ssente za kusooka kusasula oba activation fee zeetaagisa.",
+awardTitle:"Okwekenneenya okusaba kuwedde",
+awardIntro:"Okusaba kwo kuyise mu mitendera gy'okwekenneenya. Kino tekikakasa nti ensimbi ziweereddwa.",
+awardCategories:"Amawulire agakwata ku buyambi",
+awardNotice:"Okuyita mu mitendera gy'okwekenneenya tekukakasa nti obuyambi buweereddwa. Obuyambi obwennyini bulina okukakasibwa mu buwandiike okuva mu kitongole ekivunaanyizibwa. Tewali ssente za kusooka kusasula oba activation fee zeetaagisa.",
 awardContinue:"WEYONGEREYO KU MBOOZI →",
 conversationTitle:"Okwekenneenya okusembayo kuwedde",
 conversationText:"Okusaba kwo kuyise mu mitendera gy'okwekenneenya. Kati osobola okugenda mu maaso n'emboozi.",
@@ -445,7 +435,7 @@ button.textContent=t("purposes")[index];
 
 $("language").addEventListener("change",()=>{
 language=$("language").value;
-sessionStorage.setItem("gdf_language",language);
+localStorage.setItem("gdf_language",language);
 applyLanguage();
 });
 
@@ -463,7 +453,7 @@ busy=true;
 clearError("welcomeError");
 
 language=$("language").value;
-sessionStorage.setItem("gdf_language",language);
+localStorage.setItem("gdf_language",language);
 
 $("continueButton").disabled=true;
 $("continueButton").textContent=t("submitting");
@@ -486,8 +476,9 @@ reference=data.reference || "";
 
 if(!token)throw new Error(t("networkError"));
 
-sessionStorage.setItem("gdf_token",token);
-sessionStorage.setItem("gdf_reference",reference);
+localStorage.setItem("gdf_token",token);
+localStorage.setItem("gdf_reference",reference);
+localStorage.removeItem("gdf_chat_opened");
 
 setReferences();
 showPage("firstWaitingPage");
@@ -530,13 +521,13 @@ if(!response.ok || !data.ok)return;
 
 if(data.language && data.language!==language){
 language=data.language;
-sessionStorage.setItem("gdf_language",language);
+localStorage.setItem("gdf_language",language);
 applyLanguage();
 }
 
 if(data.reference){
 reference=data.reference;
-sessionStorage.setItem("gdf_reference",reference);
+localStorage.setItem("gdf_reference",reference);
 }
 
 setReferences();
@@ -581,6 +572,15 @@ break;
 
 case "accepted":
 stopPolling();
+
+if(
+localStorage.getItem("gdf_chat_opened")==="yes" &&
+!cameBackFromChat
+){
+window.location.replace("/chat/"+encodeURIComponent(token));
+return;
+}
+
 showPage("awardPage");
 break;
 
@@ -715,6 +715,8 @@ $("purposeSubmit").textContent=t("purposeSubmit");
 
 function openConversation(){
 if(!token)return;
+
+localStorage.setItem("gdf_chat_opened","yes");
 window.location.href="/chat/"+encodeURIComponent(token);
 }
 
