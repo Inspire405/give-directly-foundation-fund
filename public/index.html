@@ -6,36 +6,274 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#12345a">
 <title>GIVE DIRECT SERVICE PROMOTION</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f2f5f9;color:#243247}
-header{background:#12345a;color:#fff;padding:23px 16px;text-align:center}
-header h1{font-size:22px;margin:0 0 7px}
-header p{font-size:13px;margin:0;color:#dce8f7}
-main{max-width:620px;margin:22px auto;padding:0 14px 35px}
-.card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 18px #102b4b12;margin-bottom:16px}
-h2{font-size:21px;margin:0 0 12px;color:#12345a}
-h3{font-size:16px;color:#12345a;margin:18px 0 8px}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#eef3f9;
+color:#243247;
+}
+
+header{
+background:linear-gradient(135deg,#102c50,#1769aa);
+color:#fff;
+padding:28px 16px 32px;
+text-align:center;
+}
+
+header h1{
+font-size:23px;
+margin:0 0 8px;
+letter-spacing:.4px;
+}
+
+header p{
+font-size:14px;
+margin:0;
+color:#dceaff;
+}
+
+main{
+max-width:620px;
+margin:22px auto;
+padding:0 14px 35px;
+}
+
+.card{
+background:#fff;
+border-radius:17px;
+padding:23px;
+box-shadow:0 7px 25px rgba(16,44,80,.09);
+margin-bottom:16px;
+}
+
+#welcomePage{
+padding:25px 22px;
+border-top:5px solid #1769aa;
+}
+
+.welcome-badge{
+display:inline-block;
+background:#e8f2fc;
+color:#1769aa;
+padding:7px 13px;
+border-radius:30px;
+font-size:12px;
+font-weight:bold;
+margin-bottom:15px;
+}
+
+.welcome-heading{
+font-size:27px;
+line-height:1.2;
+margin:0 0 12px;
+color:#12345a;
+}
+
+.welcome-description{
+font-size:15px;
+line-height:1.7;
+color:#586a80;
+margin:0 0 22px;
+}
+
+.section-heading{
+font-size:18px;
+color:#12345a;
+margin:22px 0 9px;
+}
+
+.partners-intro{
+font-size:14px;
+color:#66758a;
+line-height:1.6;
+margin-bottom:12px;
+}
+
+.partners-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+margin:14px 0;
+}
+
+.partner-item{
+background:#f3f7fc;
+border:1px solid #e0eaf5;
+border-radius:10px;
+padding:12px 10px;
+font-size:13px;
+font-weight:bold;
+color:#294765;
+line-height:1.4;
+}
+
+.partner-icon{
+display:block;
+font-size:20px;
+margin-bottom:6px;
+}
+
+.notice{
+background:#eef5fc;
+padding:13px;
+border-left:4px solid #1769aa;
+border-radius:7px;
+font-size:13px;
+line-height:1.55;
+margin:15px 0;
+color:#405873;
+}
+
+.language-section{
+margin-top:25px;
+padding-top:20px;
+border-top:1px solid #e4eaf1;
+}
+
+.language-title{
+font-size:16px;
+font-weight:bold;
+color:#12345a;
+margin-bottom:10px;
+}
+
+h2{
+font-size:21px;
+margin:0 0 12px;
+color:#12345a;
+}
+
+h3{
+font-size:16px;
+color:#12345a;
+margin:18px 0 8px;
+}
+
 p{line-height:1.55}
-.small{font-size:13px;color:#66758a}
-label{display:block;font-weight:bold;font-size:14px;margin:14px 0 6px}
-input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:#fff}
-button{border:0;border-radius:9px;padding:14px 18px;font-size:15px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6;cursor:not-allowed}
-.primary{background:#12345a;color:#fff;width:100%;margin-top:18px}
-.secondary{background:#e8eef6;color:#12345a;width:100%;margin-top:10px}
-.choice{display:block;width:100%;text-align:left;background:#f7f9fc;color:#243247;border:2px solid #dce3ed;margin:10px 0;padding:15px;border-radius:9px}
-.choice.selected{border-color:#1769aa;background:#eaf4ff;color:#12345a}
-.notice{background:#eef5fc;padding:13px;border-left:4px solid #1769aa;border-radius:7px;font-size:13px;margin:14px 0}
-.error{background:#fff0f0;color:#a21b1b;padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
+
+.small{
+font-size:13px;
+color:#66758a;
+}
+
+label{
+display:block;
+font-weight:bold;
+font-size:14px;
+margin:14px 0 6px;
+}
+
+input,select{
+width:100%;
+padding:14px;
+border:1px solid #cbd5e1;
+border-radius:9px;
+font-size:16px;
+background:#fff;
+}
+
+button{
+border:0;
+border-radius:9px;
+padding:14px 18px;
+font-size:15px;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:disabled{
+opacity:.6;
+cursor:not-allowed;
+}
+
+.primary{
+background:linear-gradient(135deg,#12345a,#1769aa);
+color:#fff;
+width:100%;
+margin-top:14px;
+box-shadow:0 4px 12px rgba(18,52,90,.15);
+}
+
+.primary:active{
+transform:scale(.99);
+}
+
+.secondary{
+background:#e8eef6;
+color:#12345a;
+width:100%;
+margin-top:10px;
+}
+
+.choice{
+display:block;
+width:100%;
+text-align:left;
+background:#f7f9fc;
+color:#243247;
+border:2px solid #dce3ed;
+margin:10px 0;
+padding:15px;
+border-radius:9px;
+}
+
+.choice.selected{
+border-color:#1769aa;
+background:#eaf4ff;
+color:#12345a;
+}
+
+.error{
+background:#fff0f0;
+color:#a21b1b;
+padding:12px;
+border-radius:8px;
+margin-top:12px;
+font-size:14px;
+}
+
 .hidden{display:none!important}
+
 .center{text-align:center}
-.spinner{width:42px;height:42px;border:4px solid #dce5ef;border-top-color:#1769aa;border-radius:50%;animation:spin 1s linear infinite;margin:22px auto}
-@keyframes spin{to{transform:rotate(360deg)}}
-ul{padding-left:21px;line-height:1.8}
-footer{text-align:center;color:#778397;font-size:12px;padding:15px}
+
+.spinner{
+width:42px;
+height:42px;
+border:4px solid #dce5ef;
+border-top-color:#1769aa;
+border-radius:50%;
+animation:spin 1s linear infinite;
+margin:22px auto;
+}
+
+@keyframes spin{
+to{transform:rotate(360deg)}
+}
+
+ul{
+padding-left:21px;
+line-height:1.8;
+}
+
+footer{
+text-align:center;
+color:#778397;
+font-size:12px;
+padding:15px;
+}
+
+@media(max-width:380px){
+.welcome-heading{font-size:24px}
+.partners-grid{grid-template-columns:1fr 1fr}
+.card{padding:19px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -46,32 +284,79 @@ footer{text-align:center;color:#778397;font-size:12px;padding:15px}
 <main>
 
 <section id="welcomePage" class="card">
-<h2 id="welcomeTitle">Welcome</h2>
-<p id="welcomeText">Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.</p>
 
-<label id="languageLabel" for="language">Select your language</label>
-<select id="language">
+<div class="welcome-badge">UGANDA APPLICATION PORTAL</div>
+
+<h2 id="welcomeTitle" class="welcome-heading">
+Welcome!
+</h2>
+
+<p id="welcomeText" class="welcome-description">
+Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.
+</p>
+
+<h3 id="partnersTitle" class="section-heading">
+Potential Funding Partners
+</h3>
+
+<p id="partnersIntro" class="partners-intro">
+Potential sources of programme support may include:
+</p>
+
+<div id="partnersList" class="partners-grid">
+<div class="partner-item">
+<span class="partner-icon">🤝</span>
+Voluntary contributions
+</div>
+
+<div class="partner-item">
+<span class="partner-icon">🏢</span>
+Non-governmental organisations (NGOs)
+</div>
+
+<div class="partner-item">
+<span class="partner-icon">🌍</span>
+Intergovernmental organisations
+</div>
+
+<div class="partner-item">
+<span class="partner-icon">🏛️</span>
+Foundations
+</div>
+
+<div class="partner-item">
+<span class="partner-icon">👥</span>
+Individuals
+</div>
+
+<div class="partner-item">
+<span class="partner-icon">🏬</span>
+Private organisations and other supporting partners
+</div>
+</div>
+
+<div class="notice" id="partnersNotice">
+These are possible sources only. Their participation or funding is not guaranteed.
+</div>
+
+<div class="language-section">
+
+<div class="language-title" id="languageLabel">
+Choose your preferred language
+</div>
+
+<select id="language" aria-label="Choose your language">
 <option value="en">English</option>
 <option value="lg">Luganda</option>
 </select>
 
-<h3 id="partnersTitle">Potential Funding Partners</h3>
-<p id="partnersIntro">Potential sources of programme support may include:</p>
-<ul id="partnersList">
-<li>Voluntary contributions</li>
-<li>Non-governmental organisations (NGOs)</li>
-<li>Intergovernmental organisations</li>
-<li>Foundations</li>
-<li>Individuals</li>
-<li>Private organisations and other supporting partners</li>
-</ul>
+<button class="primary" id="continueButton" onclick="startApplication()">
+CONTINUE →
+</button>
 
-<div class="notice" id="partnersNotice">These are possible sources only. Their participation or funding is not guaranteed.</div>
-
-<div class="notice" id="independentNotice">This is an independent application portal. It is not affiliated with, endorsed by, or operated by GiveDirectly or any government agency. Submitting an application does not guarantee approval or payment.</div>
-
-<button class="primary" id="continueButton" onclick="startApplication()">CONTINUE</button>
 <div id="welcomeError"></div>
+
+</div>
 </section>
 
 <section id="firstWaitingPage" class="card center hidden">
@@ -91,6 +376,7 @@ footer{text-align:center;color:#778397;font-size:12px;padding:15px}
 <p id="detailsIntro">Your initial application has been accepted. Please provide the following details for the next review.</p>
 
 <form id="detailsForm">
+
 <label for="fullName" id="fullNameLabel">Full names</label>
 <input id="fullName" name="fullName" required autocomplete="name">
 
@@ -109,9 +395,14 @@ footer{text-align:center;color:#778397;font-size:12px;padding:15px}
 <label for="location" id="locationLabel">Current location in Uganda</label>
 <input id="location" name="location" required>
 
-<div class="notice" id="privacyNotice">Your details will be used to process and review your application. Do not submit passwords, mobile money PINs, or one-time verification codes.</div>
+<div class="notice" id="privacyNotice">
+Your details will be used to process and review your application. Do not submit passwords, mobile money PINs, or one-time verification codes.
+</div>
 
-<button class="primary" type="submit" id="detailsSubmit">SUBMIT DETAILS FOR REVIEW</button>
+<button class="primary" type="submit" id="detailsSubmit">
+SUBMIT DETAILS FOR REVIEW
+</button>
+
 <div id="detailsError"></div>
 </form>
 </section>
@@ -181,15 +472,14 @@ let busy = false;
 const translations = {
 en:{
 header:"Uganda Application Portal",
-welcome:"Welcome",
+welcome:"Welcome!",
 welcomeText:"Welcome to GIVE DIRECT SERVICE PROMOTION. This portal is for people in Uganda who wish to submit an application for consideration for possible support.",
-language:"Select your language",
+language:"Choose your preferred language",
 partnersTitle:"Potential Funding Partners",
 partnersIntro:"Potential sources of programme support may include:",
 partners:["Voluntary contributions","Non-governmental organisations (NGOs)","Intergovernmental organisations","Foundations","Individuals","Private organisations and other supporting partners"],
 partnersNotice:"These are possible sources only. Their participation or funding is not guaranteed.",
-independent:"This is an independent application portal. It is not affiliated with, endorsed by, or operated by GiveDirectly or any government agency. Submitting an application does not guarantee approval or payment.",
-continue:"CONTINUE",
+continue:"CONTINUE →",
 firstWaitTitle:"Application submitted",
 firstWait:"Please wait while your initial application is being reviewed.",
 firstRejectTitle:"Application not approved",
@@ -226,17 +516,17 @@ networkError:"A connection error occurred. Please try again.",
 ageError:"Please enter a valid age.",
 phoneError:"Please enter a valid Uganda phone number."
 },
+
 lg:{
 header:"Omukutu gw'okusaba mu Uganda",
-welcome:"Tukwanirizza",
+welcome:"Tukwanirizza!",
 welcomeText:"Tukwanirizza ku GIVE DIRECT SERVICE PROMOTION. Omukutu guno gwa bantu abali mu Uganda abaagala okuwaayo okusaba okusobola okwekenneenyezebwa okufuna obuyambi obuyinza okubaawo.",
-language:"Londa olulimi",
+language:"Londa olulimi lw'oyagala",
 partnersTitle:"Abayinza okuwagira enteekateeka",
 partnersIntro:"Ensibuko eziyinza okuwagira enteekateeka ziyinza okubaamu:",
 partners:["Obuyambi obuweereddwayo olw'okwagala","Ebibiina ebitali bya gavumenti (NGOs)","Ebibiina ebigatta gavumenti z'amawanga ag'enjawulo","Foundations","Abantu ssekinnoomu","Ebitongole eby'obwannannyini n'abawagizi abalala"],
 partnersNotice:"Bino bye bisoboka byokka. Okwetabamu kwabwe oba okuwa ensimbi tekukakasiddwa.",
-independent:"Guno mukutu gwa kusaba ogwetongodde. Tegukolagana na GiveDirectly wadde ekitongole kya gavumenti. Okuwaayo okusaba tekitegeeza nti ojja kukkirizibwa oba okuweebwa ssente.",
-continue:"WEYONGEREYO",
+continue:"WEYONGEREYO →",
 firstWaitTitle:"Okusaba kutuusiddwa",
 firstWait:"Nsaba olindeko nga okusaba kwo kusooka kwekenneenyezebwa.",
 firstRejectTitle:"Okusaba tekukkiriziddwa",
@@ -286,6 +576,7 @@ const pages=[
 "purposePage","finalWaitingPage","finalRejectedPage",
 "conversationReadyPage"
 ];
+
 pages.forEach(page=>{
 $(page).classList.toggle("hidden",page!==id);
 });
@@ -313,7 +604,6 @@ languageLabel:"language",
 partnersTitle:"partnersTitle",
 partnersIntro:"partnersIntro",
 partnersNotice:"partnersNotice",
-independentNotice:"independent",
 continueButton:"continue",
 firstWaitingTitle:"firstWaitTitle",
 firstWaitingText:"firstWait",
@@ -350,12 +640,21 @@ Object.entries(fields).forEach(([id,key])=>{
 $(id).textContent=t(key);
 });
 
+const icons=["🤝","🏢","🌍","🏛️","👥","🏬"];
 const list=$("partnersList");
 list.replaceChildren();
-t("partners").forEach(item=>{
-const li=document.createElement("li");
-li.textContent=item;
-list.appendChild(li);
+
+t("partners").forEach((item,index)=>{
+const div=document.createElement("div");
+div.className="partner-item";
+
+const icon=document.createElement("span");
+icon.className="partner-icon";
+icon.textContent=icons[index];
+
+div.appendChild(icon);
+div.appendChild(document.createTextNode(item));
+list.appendChild(div);
 });
 
 document.querySelectorAll(".choice").forEach((button,index)=>{
@@ -378,11 +677,13 @@ pollTimer=null;
 
 async function startApplication(){
 if(busy)return;
+
 busy=true;
 clearError("welcomeError");
 
 language=$("language").value;
 sessionStorage.setItem("gdf_language",language);
+
 $("continueButton").disabled=true;
 $("continueButton").textContent=t("submitting");
 
@@ -392,6 +693,7 @@ method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({language})
 });
+
 const data=await response.json();
 
 if(!response.ok || !data.ok){
@@ -409,6 +711,7 @@ sessionStorage.setItem("gdf_reference",reference);
 setReferences();
 showPage("firstWaitingPage");
 startPolling();
+
 }catch(error){
 setError("welcomeError",error.message || t("networkError"));
 }finally{
@@ -420,6 +723,7 @@ $("continueButton").textContent=t("continue");
 
 function setReferences(){
 const value=reference ? "Reference: "+reference : "";
+
 ["referenceOne","referenceDetails","referenceFinal"].forEach(id=>{
 $(id).textContent=value;
 });
@@ -441,6 +745,7 @@ const response=await fetch(
 );
 
 const data=await response.json();
+
 if(!response.ok || !data.ok)return;
 
 if(data.language && data.language!==language){
@@ -453,6 +758,7 @@ if(data.reference){
 reference=data.reference;
 sessionStorage.setItem("gdf_reference",reference);
 }
+
 setReferences();
 
 if(data.status==="rejected"){
@@ -504,6 +810,7 @@ stopPolling();
 showPage("detailsPage");
 break;
 }
+
 }catch(error){
 // Keep the current page visible. The next poll will retry.
 }
@@ -511,6 +818,7 @@ break;
 
 $("detailsForm").addEventListener("submit",async event=>{
 event.preventDefault();
+
 if(busy)return;
 
 busy=true;
