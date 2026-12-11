@@ -13,8 +13,9 @@ header{background:#12345a;color:white;padding:22px 15px;text-align:center}
 .logo{font-size:23px;font-weight:bold;cursor:pointer;user-select:none}
 header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
 .container{max-width:650px;margin:22px auto;padding:0 14px}
+.top-banner-card{background:white;border-radius:12px;padding:12px;margin-bottom:16px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
+.banner-img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:10px;background:#eef3f8}
 .card{background:white;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
-.banner-img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:10px;margin-bottom:18px;background:#eef3f8}
 .funding-list{margin:12px 0 16px;padding-left:20px;line-height:1.6}
 .funding-list li{margin-bottom:4px}
 .lang-heading{margin:18px 0 6px;font-size:15px;font-weight:bold;color:#12345a}
@@ -86,14 +87,17 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
 <div class="container">
 
-  <!-- STEP 1: LANGUAGE SELECTION -->
-  <section class="card" id="languageCard">
+  <!-- TOP BANNER SHOWN ON EVERY STAGE -->
+  <div class="top-banner-card" id="topBannerBox">
     <img
-      src="/1000078337.jpg"
+      src="/1000078337.jpeg"
       alt="GIVE DIRECT PROMOTION FOUNDATION FUNDS"
       class="banner-img"
     >
+  </div>
 
+  <!-- STEP 1: LANGUAGE SELECTION -->
+  <section class="card" id="languageCard">
     <p id="greetingText">
       Greetings! Thank you for contacting GIVE DIRECT Organization.
     </p>
