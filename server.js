@@ -692,7 +692,7 @@ app.get("/api/health", async (req, res) => {
       ok: true,
       database: "connected",
       projectTables: true,
-      gateFlow: ["language", "details", "purpose", "amount"],
+      gateFlow: ["language", "details", "purpose", "amount", "conversation"],
       photoMessaging: true,
       promoterSystem: true,
       activePromoters: promoters.rows[0].total,
@@ -1058,13 +1058,13 @@ app.post("/api/gate/amount", applicationLimiter, async (req, res) => {
 
     await sendWithBot(
       bot,
-      `<b>GATE 4 — AWARD CATEGORY &amp; CONVERSATION REVIEW</b>\n\n` +
+      `<b>GATE 4 — AWARD CATEGORY REVIEW</b>\n\n` +
       `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
       `<b>Name:</b> ${escapeHtml(application.full_name || "Not provided")}\n` +
       `<b>Phone:</b> ${escapeHtml(application.phone || "Not provided")}\n` +
       `<b>Purpose:</b> ${escapeHtml(purpose || "Not selected")}\n` +
       `<b>Amount:</b> UGX ${requestedAmount.toLocaleString("en-UG")}\n\n` +
-      `ACCEPT unlocks details confirmation &amp; conversation:`,
+      `Approve to show Application Received details confirmation:`,
       {
         reply_markup: {
           inline_keyboard: [[
@@ -1097,6 +1097,79 @@ app.post("/api/gate/amount", applicationLimiter, async (req, res) => {
   }
 });
 
+/* GATE 5: APPLICATION RECEIVED CONTINUE -> TELEGRAM ACCEPT / REJECT -> CONVERSATION */
+
+app.post("/api/gate/conversation", applicationLimiter, async (req, res) => {
+  try {
+    const token = clean(req.body.token, 128);
+    if (!token) {
+      return res.status(400).json({
+        ok: false,
+        message: "Missing application session token."
+      });
+    }
+
+    const found = await pool.query(
+      `SELECT id, reference, full_name, phone, purpose, requested_amount,
+              language, promoter_id
+       FROM gdf_applications
+       WHERE private_token_hash = $1`,
+      [hashToken(token)]
+    );
+
+    if (!found.rowCount) {
+      return res.status(404).json({
+        ok: false,
+        message: "Application session not found."
+      });
+    }
+
+    const application = found.rows[0];
+    setGateDecision(application.id, "conversation", "pending");
+
+    const bot = await getApplicationBot(application);
+
+    await sendWithBot(
+      bot,
+      `<b>GATE 5 — CONVERSATION ACCESS REVIEW</b>\n\n` +
+      `<b>Reference:</b> ${escapeHtml(application.reference)}\n` +
+      `<b>Name:</b> ${escapeHtml(application.full_name || "Not provided")}\n` +
+      `<b>Phone:</b> ${escapeHtml(application.phone || "Not provided")}\n` +
+      `<b>Purpose:</b> ${escapeHtml(application.purpose || "Not selected")}\n` +
+      `<b>Amount:</b> ${application.requested_amount ? "UGX " + Number(application.requested_amount).toLocaleString("en-UG") : "Not selected"}\n\n` +
+      `ACCEPT to move to the Conversation step:`,
+      {
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "ACCEPT",
+              callback_data: `gate:conversation:accept:${application.id}`
+            },
+            {
+              text: "REJECT",
+              callback_data: `gate:conversation:reject:${application.id}`
+            }
+          ]]
+        }
+      }
+    );
+
+    res.json({
+      ok: true,
+      gate: "conversation",
+      decision: "pending",
+      reference: application.reference,
+      conversationToken: token
+    });
+  } catch (error) {
+    console.error("Conversation gate error:", error.message);
+    res.status(500).json({
+      ok: false,
+      message: "Unable to send conversation step for Telegram review."
+    });
+  }
+});
+
 /* GATE STATUS POLLING */
 
 app.get("/api/gate-status", async (req, res) => {
@@ -1104,7 +1177,10 @@ app.get("/api/gate-status", async (req, res) => {
     const token = clean(req.query.token, 128);
     const gate = clean(req.query.gate, 30);
 
-    if (!token || !["language", "details", "purpose", "amount"].includes(gate)) {
+    if (
+      !token ||
+      !["language", "details", "purpose", "amount", "conversation"].includes(gate)
+    ) {
       return res.status(400).json({
         ok: false,
         message: "Invalid gate status request."
@@ -1137,11 +1213,11 @@ app.get("/api/gate-status", async (req, res) => {
         if (application.purpose_review_status === "accepted") decision = "accepted";
         else if (application.purpose_review_status === "rejected") decision = "rejected";
       } else if (gate === "amount") {
-        if (application.status === "accepted" || application.second_stage_status === "accepted") {
-          decision = "accepted";
-        } else if (application.second_stage_status === "rejected") {
-          decision = "rejected";
-        }
+        if (application.second_stage_status === "accepted") decision = "accepted";
+        else if (application.second_stage_status === "rejected") decision = "rejected";
+      } else if (gate === "conversation") {
+        if (application.status === "accepted") decision = "accepted";
+        else if (application.status === "rejected") decision = "rejected";
       }
     }
 
@@ -1552,7 +1628,7 @@ async function processTelegramUpdate(update, bot) {
 
     /* HANDLE GATE ACCEPT / REJECT CALLBACKS */
     const gateMatch = data.match(
-      /^gate:(language|details|purpose|amount):(accept|reject):([0-9a-f-]{36})$/i
+      /^gate:(language|details|purpose|amount|conversation):(accept|reject):([0-9a-f-]{36})$/i
     );
 
     if (gateMatch) {
@@ -1601,9 +1677,14 @@ async function processTelegramUpdate(update, bot) {
         );
       } else if (gate === "amount") {
         await pool.query(
+          `UPDATE gdf_applications SET second_stage_status=$1 WHERE id=$2`,
+          [decision, applicationId]
+        );
+      } else if (gate === "conversation") {
+        await pool.query(
           `UPDATE gdf_applications
            SET status=$1,
-               second_stage_status=$1
+               second_stage_status=CASE WHEN $1='accepted' THEN 'accepted' ELSE second_stage_status END
            WHERE id=$2`,
           [decision, applicationId]
         );
