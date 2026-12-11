@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private Customer Chat</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eef2f7;color:#26364a}
+header{background:#12345a;color:white;padding:22px;text-align:center}
+main{max-width:650px;margin:20px auto;padding:15px}
+.panel{background:white;border-radius:12px;padding:16px;box-shadow:0 3px 12px #0001}
+#messages{height:55vh;min-height:300px;overflow-y:auto;border:1px solid #e0e5ec;border-radius:8px;padding:12px}
+.message{padding:11px 13px;margin:10px 0;border-radius:9px;max-width:90%;overflow-wrap:anywhere;white-space:pre-wrap}
+.customer{background:#dcecff;margin-left:auto}
+.admin{background:#e9edf2;margin-right:auto}
+.meta{font-size:11px;color:#667;margin-bottom:5px}
+form{margin-top:14px}
+textarea{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:8px;font:16px Arial;resize:vertical}
+button{width:100%;padding:14px;margin-top:10px;background:#12345a;color:white;border:0;border-radius:8px;font-size:16px;font-weight:bold}
+button:disabled{opacity:.6}
+#status{margin-top:12px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h2>Private Customer Conversation</h2>
+<p>Communicate securely about your application</p>
+</header>
+
+<main>
+<div class="panel">
+<h3>Messages</h3>
+<div id="messages">Loading conversation...</div>
+
+<form id="chatForm">
+<textarea id="message" rows="3" maxlength="10000"
+placeholder="Type your message here..." required></textarea>
+<button id="sendButton" type="submit">Send Message</button>
+</form>
+<div id="status" role="status"></div>
+</div>
+</main>
+
+<script>
+const token = window.location.pathname.split("/").pop();
+const messagesBox = document.getElementById("messages");
+const form = document.getElementById("chatForm");
+const input = document.getElementById("message");
+const statusBox = document.getElementById("status");
+const sendButton = document.getElementById("sendButton");
+
+let lastCount = -1;
+
+function addMessage(item) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "message " +
+    (item.sender === "customer" ? "customer" : "admin");
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent =
+    (item.sender === "customer" ? "You" : "Administrator") +
+    (item.created_at ? " • " + new Date(item.created_at).toLocaleString() : "");
+
+  const content = document.createElement("div");
+  content.textContent = item.message || "";
+
+  wrapper.appendChild(meta);
+  wrapper.appendChild(content);
+  messagesBox.appendChild(wrapper);
+}
+
+async function loadMessages() {
+  try {
+    const response = await fetch("/api/chat/" + encodeURIComponent(token));
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Unable to load messages.");
+
+    const items = Array.isArray(data.messages) ? data.messages : [];
+
+    if (items.length !== lastCount) {
+      messagesBox.textContent = "";
+      items.forEach(addMessage);
+      lastCount = items.length;
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    if (!items.length) messagesBox.textContent = "No messages yet. You can send a message below.";
+  } catch (error) {
+    statusBox.textContent = error.message;
+  }
+}
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const message = input.value.trim();
+  if (!message) return;
+
+  sendButton.disabled = true;
+  statusBox.textContent = "Sending...";
+
+  try {
+    const response = await fetch("/api/chat/" + encodeURIComponent(token), {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({message})
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Message could not be sent.");
+
+    input.value = "";
+    statusBox.textContent = "Message sent.";
+    await loadMessages();
+  } catch (error) {
+    statusBox.textContent = error.message;
+  } finally {
+    sendButton.disabled = false;
+  }
+});
+
+if (!token || token === "chat") {
+  messagesBox.textContent = "Invalid conversation link.";
+} else {
+  loadMessages();
+  setInterval(loadMessages, 5000);
+}
+</script>
+</body>
+</html>
