@@ -8,129 +8,33 @@
 
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#f2f5f9;
-  color:#243247;
-}
-header{
-  background:#12345a;
-  color:white;
-  padding:22px 15px;
-  text-align:center;
-}
-.logo{
-  font-size:23px;
-  font-weight:bold;
-  cursor:pointer;
-  user-select:none;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5f9;color:#243247}
+header{background:#12345a;color:white;padding:22px 15px;text-align:center}
+.logo{font-size:23px;font-weight:bold;cursor:pointer;user-select:none}
 header p{margin:8px 0 0;font-size:13px;color:#dce8f5}
-.container{
-  max-width:650px;
-  margin:22px auto;
-  padding:0 14px;
-}
-.card{
-  background:white;
-  border-radius:12px;
-  padding:22px;
-  margin-bottom:16px;
-  box-shadow:0 3px 14px rgba(0,0,0,.07);
-}
+.container{max-width:650px;margin:22px auto;padding:0 14px}
+.card{background:white;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
 h2{color:#12345a;margin-top:0}
 h3{color:#12345a}
 p{line-height:1.55}
-label{
-  display:block;
-  margin:15px 0 6px;
-  font-weight:bold;
-  font-size:14px;
-}
-input,select,textarea{
-  width:100%;
-  padding:13px;
-  border:1px solid #ccd5df;
-  border-radius:7px;
-  font-size:16px;
-  background:white;
-}
-button{
-  width:100%;
-  border:0;
-  border-radius:7px;
-  padding:14px;
-  background:#12345a;
-  color:white;
-  font-size:16px;
-  font-weight:bold;
-  margin-top:17px;
-  cursor:pointer;
-}
+label{display:block;margin:15px 0 6px;font-weight:bold;font-size:14px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #ccd5df;border-radius:7px;font-size:16px;background:white}
+button{width:100%;border:0;border-radius:7px;padding:14px;background:#12345a;color:white;font-size:16px;font-weight:bold;margin-top:17px;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
 .secondary{background:#e8eef5;color:#12345a}
-.success{
-  background:#e7f6ec;
-  color:#176b35;
-  padding:12px;
-  border-radius:7px;
-  margin-top:12px;
-}
-.warning{
-  background:#fff5df;
-  color:#795300;
-  padding:12px;
-  border-radius:7px;
-  margin-top:12px;
-}
-.error{
-  background:#fdeaea;
-  color:#a32222;
-  padding:12px;
-  border-radius:7px;
-  margin-top:12px;
-}
+.success{background:#e7f6ec;color:#176b35;padding:12px;border-radius:7px;margin-top:12px}
+.warning{background:#fff5df;color:#795300;padding:12px;border-radius:7px;margin-top:12px}
+.error{background:#fdeaea;color:#a32222;padding:12px;border-radius:7px;margin-top:12px}
 .small{font-size:12px;color:#68778a}
 .hidden{display:none!important}
-.amount{
-  font-size:23px;
-  font-weight:bold;
-  color:#12345a;
-  margin-top:6px;
-}
-.steps{
-  display:flex;
-  gap:6px;
-  margin:18px 0;
-}
-.step{
-  flex:1;
-  height:6px;
-  border-radius:10px;
-  background:#dce3eb;
-}
+.amount{font-size:23px;font-weight:bold;color:#12345a;margin-top:6px}
+.steps{display:flex;gap:6px;margin:18px 0}
+.step{flex:1;height:6px;border-radius:10px;background:#dce3eb}
 .step.active{background:#1976d2}
-footer{
-  text-align:center;
-  padding:22px;
-  font-size:12px;
-  color:#68778a;
-}
+footer{text-align:center;padding:22px;font-size:12px;color:#68778a}
 hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
-.status{
-  padding:12px;
-  border-radius:7px;
-  background:#f0f4f9;
-  margin-top:12px;
-}
-.linkbox{
-  overflow-wrap:anywhere;
-  background:#f1f4f8;
-  padding:12px;
-  border-radius:7px;
-  margin-top:12px;
-}
+.status{padding:12px;border-radius:7px;background:#f0f4f9;margin-top:12px}
+.linkbox{overflow-wrap:anywhere;background:#f1f4f8;padding:12px;border-radius:7px;margin-top:12px}
 </style>
 </head>
 
@@ -147,17 +51,15 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 
   <section class="card" id="languageCard">
     <h2>Select Language / Londa Olulimi</h2>
-
     <label for="language">Language</label>
     <select id="language">
       <option value="en">English</option>
       <option value="lg">Luganda</option>
     </select>
-
     <button onclick="continueLanguage()">Continue</button>
   </section>
 
-  <!-- WELCOME PAGE -->
+  <!-- FIRST WELCOME PAGE -->
 
   <section class="card hidden" id="welcomeCard">
     <h2 id="welcomeTitle">Welcome</h2>
@@ -178,6 +80,20 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
       No application activation fee or advance payment is required.
     </div>
 
+    <button id="welcomeContinueButton" onclick="continueToAmount()">
+      Continue to Amount Selection
+    </button>
+  </section>
+
+  <!-- SEPARATE AMOUNT SELECTION PAGE -->
+
+  <section class="card hidden" id="amountCard">
+    <h2 id="amountPageTitle">Select Amount</h2>
+
+    <p id="amountPageDescription">
+      Select the amount of financial assistance you are requesting.
+    </p>
+
     <label for="requestedAmount" id="amountLabel">
       Requested financial assistance amount (UGX)
     </label>
@@ -192,12 +108,20 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     >
 
     <p class="small">
-      Enter the amount you are requesting. This is a request only,
-      not a promise that the amount will be awarded.
+      This is a request only, not a promise that the amount will be awarded.
     </p>
 
+    <div class="warning">
+      If you continue with a different amount after returning from a
+      conversation, a new application will be submitted.
+    </div>
+
+    <button class="secondary" type="button" onclick="backToWelcome()">
+      ← BACK TO WELCOME PAGE
+    </button>
+
     <button id="startButton" onclick="startApplication()">
-      Continue to Application
+      Submit Selected Amount
     </button>
   </section>
 
@@ -295,12 +219,8 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <input id="promoterName" maxlength="150" placeholder="Enter your name">
 
     <label for="promoterBotToken">Telegram bot token</label>
-    <input
-      id="promoterBotToken"
-      type="password"
-      autocomplete="off"
-      placeholder="Enter your Telegram bot token"
-    >
+    <input id="promoterBotToken" type="password" autocomplete="off"
+      placeholder="Enter your Telegram bot token">
 
     <label for="promoterChatId">Telegram chat ID</label>
     <input id="promoterChatId" placeholder="Enter your Telegram chat ID">
@@ -322,12 +242,8 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </p>
 
     <label for="adminSecret">Administrator secret</label>
-    <input
-      type="password"
-      id="adminSecret"
-      autocomplete="off"
-      placeholder="Enter administrator secret"
-    >
+    <input type="password" id="adminSecret" autocomplete="off"
+      placeholder="Enter administrator secret">
 
     <button onclick="generateInvite()">Generate Promoter Invitation</button>
 
@@ -337,17 +253,9 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
 </div>
 
 <footer>
-  <p>
-    GIVE DIRECT SERVICE PROMOTION
-  </p>
-  <p>
-    Independently operated. Not affiliated with GiveDirectly
-    or any government agency.
-  </p>
-  <p>
-    Never share your mobile money PIN, password or OTP.
-    Never pay an advance fee to submit an application.
-  </p>
+  <p>GIVE DIRECT SERVICE PROMOTION</p>
+  <p>Independently operated. Not affiliated with GiveDirectly or any government agency.</p>
+  <p>Never share your mobile money PIN, password or OTP. Never pay an advance fee to submit an application.</p>
 </footer>
 
 <script>
@@ -360,7 +268,8 @@ const STORAGE = {
   token: "gdf_token",
   reference: "gdf_reference",
   referral: "gdf_referral",
-  chatOpened: "gdf_chat_opened"
+  chatOpened: "gdf_chat_opened",
+  amount: "gdf_amount"
 };
 
 let currentLanguage = localStorage.getItem(STORAGE.language) || "en";
@@ -373,6 +282,7 @@ let pollingTimer = null;
 /* URL INFORMATION */
 
 const currentUrl = new URL(window.location.href);
+const returnToAmount = currentUrl.searchParams.get("gdfback") === "1";
 
 const urlReferral = currentUrl.searchParams.get("ref");
 
@@ -424,9 +334,7 @@ async function api(url, options = {}) {
   }
 
   if (!response.ok || result.ok === false) {
-    throw new Error(
-      result.message || "The request could not be completed."
-    );
+    throw new Error(result.message || "The request could not be completed.");
   }
 
   return result;
@@ -436,9 +344,9 @@ async function api(url, options = {}) {
 
 function continueLanguage() {
   currentLanguage = el("language").value === "lg" ? "lg" : "en";
-
   localStorage.setItem(STORAGE.language, currentLanguage);
 
+  applyLanguage();
   hide("languageCard");
 
   if (currentToken) {
@@ -456,17 +364,52 @@ function continueLanguage() {
   show("welcomeCard");
 }
 
+/* FIRST WELCOME PAGE TO AMOUNT PAGE */
+
+function continueToAmount() {
+  hide("welcomeCard");
+  show("amountCard");
+
+  const savedAmount = localStorage.getItem(STORAGE.amount);
+  if (savedAmount && !el("requestedAmount").value) {
+    el("requestedAmount").value = savedAmount;
+  }
+}
+
+/* AMOUNT PAGE BACK TO FIRST WELCOME PAGE */
+
+function backToWelcome() {
+  hide("amountCard");
+  show("welcomeCard");
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* LANGUAGE TEXT */
+
 function applyLanguage() {
   if (currentLanguage !== "lg") return;
 
+  document.documentElement.lang = "lg";
+
   el("welcomeTitle").textContent = "Tukusanyuse";
+
   el("welcomeText").textContent =
     "Tukusanyuse ku GIVE DIRECT SERVICE PROMOTION. Eno ye service eyeetongodde ey'okusolooza n'okwekebejja okusaba kw'obuyambi bw'ensimbi obuyinza okuweebwa ekitongole kyayo.";
+
+  el("welcomeContinueButton").textContent =
+    "Weyongereyo ku kulonda omuwendo";
+
+  el("amountPageTitle").textContent = "Londa Omuwendo";
+
+  el("amountPageDescription").textContent =
+    "Londa omuwendo gw'obuyambi bw'ensimbi bw'osaba.";
 
   el("amountLabel").textContent =
     "Omuwendo gw'obuyambi bw'ensimbi bw'osaba (UGX)";
 
-  el("startButton").textContent = "Weyongereyo mu kusaba";
+  el("startButton").textContent = "Weereza Omuwendo Gwo";
+
   el("statusTitle").textContent = "Embeera y'okusaba";
 }
 
@@ -475,14 +418,12 @@ function applyLanguage() {
 async function startApplication() {
   const amount = Number(el("requestedAmount").value);
 
-  if (
-    !Number.isFinite(amount) ||
-    amount < 1 ||
-    amount > 100000000
-  ) {
+  if (!Number.isFinite(amount) || amount < 1 || amount > 100000000) {
     alert("Enter a valid requested amount in UGX.");
     return;
   }
+
+  localStorage.setItem(STORAGE.amount, String(amount));
 
   const button = el("startButton");
   button.disabled = true;
@@ -491,9 +432,7 @@ async function startApplication() {
   try {
     const result = await api("/api/applications", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         language: currentLanguage,
         requestedAmount: amount,
@@ -507,7 +446,7 @@ async function startApplication() {
     localStorage.setItem(STORAGE.token, currentToken);
     localStorage.setItem(STORAGE.reference, currentReference);
 
-    hide("welcomeCard");
+    hide("amountCard");
     show("statusCard");
 
     el("referenceNumber").textContent = currentReference;
@@ -519,13 +458,14 @@ async function startApplication() {
     );
 
     startPolling();
+
   } catch (error) {
     alert(error.message);
   } finally {
     button.disabled = false;
     button.textContent = currentLanguage === "lg"
-      ? "Weyongereyo mu kusaba"
-      : "Continue to Application";
+      ? "Weereza Omuwendo Gwo"
+      : "Submit Selected Amount";
   }
 }
 
@@ -542,25 +482,22 @@ async function checkStatus() {
     currentReference = result.reference || currentReference;
     el("referenceNumber").textContent = currentReference;
 
-    const stage1 = result.status === "accepted" ||
-      result.status === "rejected";
-
     const details = result.detailsReviewStatus;
     const purpose = result.purposeReviewStatus;
 
-    el("step1").classList.toggle("active", stage1);
+    el("step1").classList.toggle(
+      "active",
+      result.status === "accepted" || result.status === "rejected"
+    );
+
     el("step2").classList.toggle(
       "active",
-      details === "submitted" ||
-      details === "accepted" ||
-      details === "rejected"
+      details === "submitted" || details === "accepted" || details === "rejected"
     );
 
     el("step3").classList.toggle(
       "active",
-      purpose === "submitted" ||
-      purpose === "accepted" ||
-      purpose === "rejected"
+      purpose === "submitted" || purpose === "accepted" || purpose === "rejected"
     );
 
     hide("detailsForm");
@@ -568,91 +505,74 @@ async function checkStatus() {
     hide("finalMessage");
 
     if (result.status === "rejected") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your initial request was not accepted at the first review stage.",
-        "error"
-      );
+        "error");
       return;
     }
 
     if (result.status !== "accepted") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your application is awaiting the first review.",
-        "status"
-      );
+        "status");
       return;
     }
 
     if (details === "rejected") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your personal details were not accepted at the second review stage.",
-        "error"
-      );
+        "error");
       return;
     }
 
     if (!details || details === "not_submitted") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your initial request has passed the first review. Please complete your personal details.",
-        "success"
-      );
+        "success");
       show("detailsForm");
       return;
     }
 
     if (details === "submitted") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your personal details are awaiting the second review.",
-        "status"
-      );
+        "status");
       return;
     }
 
     if (details === "accepted" && (!purpose || purpose === "not_submitted")) {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your personal details have been accepted. Please select your purpose.",
-        "success"
-      );
+        "success");
       show("purposeForm");
       return;
     }
 
     if (purpose === "submitted") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your selected purpose is awaiting the final review.",
-        "status"
-      );
+        "status");
       return;
     }
 
     if (purpose === "rejected") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your application was not accepted at the final review stage.",
-        "error"
-      );
+        "error");
       return;
     }
 
     if (purpose === "accepted") {
-      setMessage(
-        "statusMessage",
+      setMessage("statusMessage",
         "Your application has passed the final review stage. This does not guarantee payment.",
-        "success"
-      );
+        "success");
 
       el("finalText").textContent =
         "Your application has passed the final review stage. You may now use the conversation page. This decision does not guarantee payment or financial assistance.";
 
       show("finalMessage");
     }
+
   } catch (error) {
     console.error("Status check:", error.message);
   }
@@ -660,13 +580,11 @@ async function checkStatus() {
 
 function startPolling() {
   if (pollingTimer) clearInterval(pollingTimer);
-
   checkStatus();
-
   pollingTimer = setInterval(checkStatus, 5000);
 }
 
-/* STAGE 2 DETAILS */
+/* PERSONAL DETAILS */
 
 async function submitDetails() {
   const button = el("detailsButton");
@@ -696,26 +614,20 @@ async function submitDetails() {
   button.textContent = "Submitting...";
 
   try {
-    await api(
-      "/api/second-stage/" + encodeURIComponent(currentToken),
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(data)
-      }
-    );
+    await api("/api/second-stage/" + encodeURIComponent(currentToken), {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(data)
+    });
 
     hide("detailsForm");
 
-    setMessage(
-      "statusMessage",
+    setMessage("statusMessage",
       "Your personal details have been submitted and are awaiting review.",
-      "success"
-    );
+      "success");
 
     checkStatus();
+
   } catch (error) {
     alert(error.message);
   } finally {
@@ -724,7 +636,7 @@ async function submitDetails() {
   }
 }
 
-/* STAGE 3 PURPOSE */
+/* PURPOSE */
 
 async function submitPurpose() {
   const purpose = el("purpose").value;
@@ -739,26 +651,20 @@ async function submitPurpose() {
   button.textContent = "Submitting...";
 
   try {
-    await api(
-      "/api/purpose/" + encodeURIComponent(currentToken),
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ purpose })
-      }
-    );
+    await api("/api/purpose/" + encodeURIComponent(currentToken), {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({purpose})
+    });
 
     hide("purposeForm");
 
-    setMessage(
-      "statusMessage",
+    setMessage("statusMessage",
       "Your purpose has been submitted for final review.",
-      "success"
-    );
+      "success");
 
     checkStatus();
+
   } catch (error) {
     alert(error.message);
   } finally {
@@ -774,8 +680,7 @@ function openChat() {
 
   localStorage.setItem(STORAGE.chatOpened, "yes");
 
-  window.location.href =
-    "/chat/" + encodeURIComponent(currentToken);
+  window.location.href = "/chat/" + encodeURIComponent(currentToken);
 }
 
 /* FIVE-TAP ADMIN PANEL */
@@ -795,20 +700,21 @@ el("logo").addEventListener("click", function() {
   if (logoTapCount >= 5) {
     logoTapCount = 0;
     show("adminCard");
+
     el("adminCard").scrollIntoView({
-      behavior: "smooth",
-      block: "center"
+      behavior:"smooth",
+      block:"center"
     });
   }
 });
 
-/* ADMIN GENERATES PROMOTER INVITE */
+/* ADMIN INVITATION */
 
 async function generateInvite() {
   const secret = el("adminSecret").value.trim();
 
-  if (secret.length < 24) {
-    alert("Enter the correct administrator secret.");
+  if (!/^\d{12,24}$/.test(secret)) {
+    alert("Enter an administrator secret containing 12 to 24 numbers.");
     return;
   }
 
@@ -820,14 +726,14 @@ async function generateInvite() {
     const result = await api("/api/admin/invites", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
-        "X-Admin-Secret": secret
+        "Content-Type":"application/json",
+        "X-Admin-Secret":secret
       },
       body: JSON.stringify({})
     });
 
     resultBox.className = "success";
-    resultBox.innerHTML = "";
+    resultBox.replaceChildren();
 
     const heading = document.createElement("strong");
     heading.textContent = "Promoter invitation generated:";
@@ -843,15 +749,13 @@ async function generateInvite() {
       copy.textContent = "Copied";
     };
 
-    resultBox.appendChild(heading);
-    resultBox.appendChild(link);
-    resultBox.appendChild(copy);
-
     const expiry = document.createElement("p");
     expiry.className = "small";
-    expiry.textContent = "This invitation expires in 24 hours and can only be used once.";
+    expiry.textContent =
+      "This invitation expires in 24 hours and can only be used once.";
 
-    resultBox.appendChild(expiry);
+    resultBox.append(heading, link, copy, expiry);
+
   } catch (error) {
     setMessage("inviteResult", error.message, "error");
   }
@@ -881,9 +785,7 @@ async function registerPromoter() {
   try {
     const result = await api("/api/promoters/register", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
         name,
         botToken,
@@ -893,7 +795,7 @@ async function registerPromoter() {
     });
 
     el("promoterBotToken").value = "";
-    el("promoterResult").innerHTML = "";
+    el("promoterResult").replaceChildren();
 
     const box = document.createElement("div");
     box.className = "success";
@@ -918,15 +820,11 @@ async function registerPromoter() {
       copy.textContent = "Copied";
     };
 
-    box.appendChild(title);
-    box.appendChild(nameText);
-    box.appendChild(codeText);
-    box.appendChild(link);
-    box.appendChild(copy);
-
+    box.append(title, nameText, codeText, link, copy);
     el("promoterResult").appendChild(box);
 
     button.textContent = "Registration Completed";
+
   } catch (error) {
     alert(error.message);
     button.disabled = false;
@@ -945,10 +843,35 @@ async function registerPromoter() {
     return;
   }
 
+  /*
+    IMPORTANT:
+    When returning from chat, show amount selection directly.
+    This takes priority over the saved application token.
+  */
+
+  if (returnToAmount) {
+    hide("languageCard");
+    hide("welcomeCard");
+    hide("statusCard");
+    show("amountCard");
+
+    const savedAmount = localStorage.getItem(STORAGE.amount);
+    if (savedAmount) {
+      el("requestedAmount").value = savedAmount;
+    }
+
+    applyLanguage();
+    return;
+  }
+
   if (currentToken) {
     hide("languageCard");
     show("statusCard");
-    el("referenceNumber").textContent = currentReference || "Application";
+
+    el("referenceNumber").textContent =
+      currentReference || "Application";
+
+    applyLanguage();
     startPolling();
     return;
   }
