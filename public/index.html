@@ -135,8 +135,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <button type="button" id="continueLanguageButton" onclick="submitLanguageGate()">
       Continue
     </button>
-
-    <div id="languageGateResult" class="hidden"></div>
   </section>
 
   <!-- STEP 2: APPLICANT DETAILS -->
@@ -171,8 +169,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <button type="button" id="detailsSubmitButton" onclick="submitDetailsGate()">
       Submit Details
     </button>
-
-    <div id="detailsGateResult" class="hidden"></div>
   </section>
 
   <!-- STEP 3: PURPOSE SELECTION (+ BUTTON TO CHOOSE + PROCEED BUTTON -> ACCEPT/REJECT) -->
@@ -214,8 +210,6 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     <button type="button" id="proceedPurposeButton" onclick="submitPurposeGate()">
       Proceed
     </button>
-
-    <div id="purposeGateResult" class="hidden"></div>
   </section>
 
   <!-- STEP 4: AWARD CATEGORIES SELECTION -> CONFIRMATION SUMMARY -->
@@ -301,13 +295,11 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </button>
 
     <button type="button" id="startButton" onclick="submitAmountGate()">
-      Continue to Conversation
+      Continue
     </button>
-
-    <div id="amountGateResult" class="hidden"></div>
   </section>
 
-  <!-- STEP 5: CONFIRM DETAILS & CONTINUE TO CONVERSATION -->
+  <!-- STEP 5: APPLICATION RECEIVED -> ACCEPT/REJECT ON CONTINUE -> CONVERSATION -->
   <section class="card hidden" id="statusCard">
     <h2 id="statusTitle">Application Received</h2>
 
@@ -344,7 +336,7 @@ hr{border:0;border-top:1px solid #e4e9ef;margin:20px 0}
     </div>
 
     <div id="finalMessage">
-      <button type="button" id="openChatButton" onclick="openChat()">Continue</button>
+      <button type="button" id="openChatButton" onclick="submitConversationGate()">Continue</button>
     </div>
   </section>
 
@@ -501,13 +493,6 @@ function populateConfirmationCard(earnAmount) {
     : formatUgx(key);
 }
 
-function setResultBox(id, message, type) {
-  const target = el(id);
-  target.className = type || "status";
-  target.textContent = message;
-  target.classList.remove("hidden");
-}
-
 function stopGatePolling() {
   if (gatePollTimer) {
     clearInterval(gatePollTimer);
@@ -573,7 +558,6 @@ async function submitLanguageGate() {
 
   const btn = el("continueLanguageButton");
   btn.disabled = true;
-  hide("languageGateResult");
   showFullScreenWait("Please wait...", "Confirming your language selection...");
 
   try {
@@ -603,19 +587,13 @@ async function submitLanguageGate() {
         show("detailsCard");
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
-      (rej) => {
+      () => {
         btn.disabled = false;
-        setResultBox(
-          "languageGateResult",
-          rej.message || "Unable to continue. Please try again.",
-          "error"
-        );
       }
     );
-  } catch (err) {
+  } catch (_) {
     hideFullScreenWait();
     btn.disabled = false;
-    setResultBox("languageGateResult", err.message, "error");
   }
 }
 
@@ -644,7 +622,6 @@ async function submitDetailsGate() {
     !currentJob ||
     !location
   ) {
-    alert("Please complete all required applicant details. Applicants must be at least 18.");
     return;
   }
 
@@ -654,7 +631,6 @@ async function submitDetailsGate() {
   const backBtn = el("backToLanguageButton");
   btn.disabled = true;
   backBtn.disabled = true;
-  hide("detailsGateResult");
   showFullScreenWait("Please wait...", "Confirming your applicant details...");
 
   try {
@@ -692,21 +668,15 @@ async function submitDetailsGate() {
         show("purposeCard");
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
-      (rej) => {
+      () => {
         btn.disabled = false;
         backBtn.disabled = false;
-        setResultBox(
-          "detailsGateResult",
-          rej.message || "Unable to continue with these details.",
-          "error"
-        );
       }
     );
-  } catch (err) {
+  } catch (_) {
     hideFullScreenWait();
     btn.disabled = false;
     backBtn.disabled = false;
-    setResultBox("detailsGateResult", err.message, "error");
   }
 }
 
@@ -744,7 +714,6 @@ function togglePurpose(purposeText) {
 
 async function submitPurposeGate() {
   if (!selectedPurpose) {
-    alert("Please tap + next to a purpose before clicking Proceed.");
     return;
   }
 
@@ -754,7 +723,6 @@ async function submitPurposeGate() {
   const backBtn = el("backToDetailsButton");
   btn.disabled = true;
   backBtn.disabled = true;
-  hide("purposeGateResult");
   showFullScreenWait("Please wait...", "Confirming your selected purpose...");
 
   try {
@@ -793,21 +761,15 @@ async function submitPurposeGate() {
 
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
-      (rej) => {
+      () => {
         btn.disabled = false;
         backBtn.disabled = false;
-        setResultBox(
-          "purposeGateResult",
-          rej.message || "Unable to continue with this purpose.",
-          "error"
-        );
       }
     );
-  } catch (err) {
+  } catch (_) {
     hideFullScreenWait();
     btn.disabled = false;
     backBtn.disabled = false;
-    setResultBox("purposeGateResult", err.message, "error");
   }
 }
 
@@ -844,7 +806,6 @@ function syncFromDropdown() {
 async function submitAmountGate() {
   const amount = Number(el("requestedAmount").value);
   if (!Number.isFinite(amount) || amount < 1 || amount > 100000000) {
-    alert("Please select your preferred award category first.");
     return;
   }
 
@@ -852,7 +813,6 @@ async function submitAmountGate() {
 
   const btn = el("startButton");
   btn.disabled = true;
-  hide("amountGateResult");
   showFullScreenWait("Please wait...", "Confirming your selected award category...");
 
   try {
@@ -898,19 +858,61 @@ async function submitAmountGate() {
         show("statusCard");
         window.scrollTo({ top: 0, behavior: "smooth" });
       },
-      (rej) => {
+      () => {
         btn.disabled = false;
-        setResultBox(
-          "amountGateResult",
-          rej.message || "Please choose another award category and try again.",
-          "error"
-        );
       }
     );
-  } catch (err) {
+  } catch (_) {
     hideFullScreenWait();
     btn.disabled = false;
-    setResultBox("amountGateResult", err.message, "error");
+  }
+}
+
+/* STEP 5: CONTINUE ON APPLICATION RECEIVED -> ACCEPT/REJECT -> CONVERSATION */
+async function submitConversationGate() {
+  if (!currentToken) {
+    return;
+  }
+
+  const btn = el("openChatButton");
+  btn.disabled = true;
+  showFullScreenWait("Please wait...", "Confirming access to your conversation...");
+
+  try {
+    const res = await api("/api/gate/conversation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: currentToken
+      })
+    });
+
+    if (res.conversationToken) {
+      currentToken = res.conversationToken;
+      localStorage.setItem(STORAGE.token, currentToken);
+    }
+
+    pollGateDecision(
+      "conversation",
+      async (acceptedRes) => {
+        const activeToken = acceptedRes.conversationToken || currentToken;
+        showFullScreenWait("Please wait...", "Opening your conversation...");
+        try {
+          await api(`/api/chat/${encodeURIComponent(activeToken)}/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }
+          });
+        } catch (_) {}
+        localStorage.setItem(STORAGE.chatOpened, "yes");
+        window.location.href = "/chat/" + encodeURIComponent(activeToken);
+      },
+      () => {
+        btn.disabled = false;
+      }
+    );
+  } catch (_) {
+    hideFullScreenWait();
+    btn.disabled = false;
   }
 }
 
@@ -926,30 +928,7 @@ function applyLanguage() {
     "Nyiga akabonero ka + ku kigendererwa kyo, oluvannyuma nyiga Proceed.";
   el("startButton").textContent = "Weyongereyo";
   el("statusTitle").textContent = "Okusaba Kufuniddwa";
-}
-
-/* CONTINUE -> AUTO-SEND PAYMENT METHOD SELECTION & OPEN CONVERSATION */
-async function openChat() {
-  if (!currentToken) {
-    alert("Conversation token is not ready yet.");
-    return;
-  }
-
-  const btn = el("openChatButton");
-  btn.disabled = true;
-  showFullScreenWait("Please wait...", "Opening your conversation...");
-
-  try {
-    await api(`/api/chat/${encodeURIComponent(currentToken)}/start`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" }
-    });
-  } catch (err) {
-    console.error("Conversation start error:", err.message);
-  }
-
-  localStorage.setItem(STORAGE.chatOpened, "yes");
-  window.location.href = "/chat/" + encodeURIComponent(currentToken);
+  el("openChatButton").textContent = "Weyongereyo";
 }
 
 /* FIVE-TAP ADMIN PANEL */
@@ -973,7 +952,6 @@ el("logo").addEventListener("click", function() {
 async function generateInvite() {
   const secret = el("adminSecret").value.trim();
   if (!/^\d{12,24}$/.test(secret)) {
-    alert("Enter an administrator secret containing 12 to 24 numbers.");
     return;
   }
 
@@ -1014,13 +992,13 @@ async function generateInvite() {
 
     resultBox.append(heading, link, copy, expiry);
   } catch (error) {
-    setResultBox("inviteResult", error.message, "error");
+    resultBox.className = "error";
+    resultBox.textContent = error.message;
   }
 }
 
 async function registerPromoter() {
   if (!inviteToken) {
-    alert("The promoter invitation link is missing.");
     return;
   }
 
@@ -1029,7 +1007,6 @@ async function registerPromoter() {
   const chatId = el("promoterChatId").value.trim();
 
   if (!name || !botToken || !chatId) {
-    alert("Please complete all registration fields.");
     return;
   }
 
@@ -1080,9 +1057,12 @@ async function registerPromoter() {
 
     button.textContent = "Registration Completed";
   } catch (error) {
-    alert(error.message);
     button.disabled = false;
     button.textContent = "Complete Registration";
+    const errBox = document.createElement("div");
+    errBox.className = "error";
+    errBox.textContent = error.message;
+    el("promoterResult").replaceChildren(errBox);
   }
 }
 
@@ -1109,4 +1089,3 @@ async function registerPromoter() {
 
 </body>
 </html>
-And 
